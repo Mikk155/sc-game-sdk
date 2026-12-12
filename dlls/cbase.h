@@ -1033,18 +1033,27 @@ class CInventoryRules;
 class CBaseToggle : public CBaseAnimating
 {
 public:
+#ifndef CLIENT_DLL
+	CBaseToggle();
+#endif
+
 	void				KeyValue( KeyValueData *pkvd );
 
 	void OnCreate( void );
 	void OnDestroy( void );
 
 	TOGGLE_STATE		m_toggle_state;
+#ifdef CLIENT_DLL
 	float				m_flActivateFinished;//like attack_finished, but for doors
+#endif
 	float				m_flMoveDistance;// how far a door should slide or rotate
 	float				m_flWait;
 	float				m_flLip;
 	float				m_flTWidth;// for plats
 	float				m_flTLength;// for plats
+#ifndef CLIENT_DLL
+	float				m_flActivateFinished;
+#endif
 
 	Vector				m_vecPosition1;
 	Vector				m_vecPosition2;
