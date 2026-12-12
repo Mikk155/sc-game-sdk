@@ -3257,6 +3257,9 @@ int CSave :: WriteFields( const char *pname, void *pBaseData, TYPEDESCRIPTION *p
 		break;
 
 		case FIELD_BOOLEAN:
+			WriteData( pTest->fieldName, sizeof(int) * pTest->fieldSize, (const char *)pOutputData );
+		break;
+
 		case FIELD_INTEGER:
 			WriteInt( pTest->fieldName, (int *)pOutputData, pTest->fieldSize );
 		break;
@@ -3478,6 +3481,9 @@ int CRestore::ReadField( void *pBaseData, TYPEDESCRIPTION *pFields, int fieldCou
 					break;
 
 					case FIELD_BOOLEAN:
+						memcpy( pOutputData, pInputData, sizeof(int) );
+					break;
+
 					case FIELD_INTEGER:
 						*((int *)pOutputData) = *( int *)pInputData;
 					break;

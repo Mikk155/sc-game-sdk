@@ -989,6 +989,9 @@ public:
 	void ResetSequenceInfo ( );
 	void ResetGaitSequenceInfo( void );
 	int GetSequenceActivityName( int iSequence );
+#ifndef CLIENT_DLL
+	int GetSequenceEventFrame( void *pmodel, int sequence, int eventNumber );
+#endif
 	void DispatchAnimEvents ( float flFutureInterval = 0.1 ); // Handle events that have happend since last time called up until X seconds into the future
 	virtual void HandleAnimEvent( MonsterEvent_t *pEvent ) { return; };
 	float SetBoneController ( int iController, float flValue );
@@ -1010,8 +1013,13 @@ public:
 	float				m_flGroundSpeed;	// computed linear movement rate for current sequence
 	float				m_flLastEventCheck;	// last time the event list was checked
 	float				m_flLastGaitEventCheck;	// last time the gait event list was checked
+#ifdef CLIENT_DLL
 	BOOL				m_fSequenceFinished;// flag set when StudioAdvanceFrame moves across a frame boundry
 	BOOL				m_fSequenceLoops;	// true if the sequence loops
+#else
+	bool				m_fSequenceFinished;
+	bool				m_fSequenceLoops;
+#endif
 };
 
 
