@@ -75,8 +75,6 @@ extern int gmsgServerName;
 int CountPlayers( void );
 void ClassFileParser( void );
 
-float g_flIntermissionStartTime = 0;
-
 CVoiceGameMgr	g_VoiceGameMgr;
 
 struct playerclass_weapon_t
@@ -115,7 +113,7 @@ CHalfLifeMultiplay :: CHalfLifeMultiplay()
 	CVAR_SET_STRING( "sv_notransition", "" );
 	CVAR_SET_STRING( "mp_nextmap", "" );
 	SvenForceRespawn = false;
-	g_flIntermissionStartTime = 0;
+	m_flIntermissionStartTime = 0;
 
 	// 11/8/98
 	// Modified by YWB:  Server .cfg file is now a cvar, so that
@@ -672,7 +670,7 @@ void CHalfLifeMultiplay :: Think ( void )
 	if ( g_fGameOver )   // someone else quit the game already
 	{
 		// check to see if we should change levels now
-		if ( m_flIntermissionEndTime < gpGlobals->time && ( g_flIntermissionStartTime + MIN_INTERMISSION_TIME ) < gpGlobals->time )
+		if ( m_flIntermissionEndTime < gpGlobals->time && ( m_flIntermissionStartTime + MIN_INTERMISSION_TIME ) < gpGlobals->time )
 			ChangeLevel(); // intermission is over
 
 		return;
@@ -1055,10 +1053,6 @@ void CHalfLifeMultiplay :: PlayerThink( CBasePlayer *pPlayer )
 {
 	if ( g_fGameOver )
 	{
-		// check for button presses
-		if ( pPlayer->m_afButtonPressed & ( IN_DUCK | IN_ATTACK | IN_ATTACK2 | IN_USE | IN_JUMP ) )
-			m_iEndIntermissionButtonHit = TRUE;
-
 		// clear attack/use commands from player
 		pPlayer->m_afButtonPressed = 0;
 		pPlayer->pev->button = 0;
@@ -1450,19 +1444,19 @@ int CHalfLifeMultiplay :: WeaponShouldRespawn( CBasePlayerItem *pWeapon )
 // CanHaveWeapon - returns FALSE if the player is not allowed
 // to pick up this weapon
 //=========================================================
-BOOL CHalfLifeMultiplay::CanHavePlayerItem( CBasePlayer *pPlayer, CBasePlayerItem *pItem )
+bool CHalfLifeMultiplay::CanHavePlayerItem( CBasePlayer *pPlayer, CBasePlayerItem *pItem )
 {
 	if ( pPlayer->pev->deadflag != DEAD_NO )
-		return FALSE;
+		return false;
 
 	if ( pPlayer->IsExclusiveHoldItemActive() && pItem->m_bExclusiveHold )
-		return FALSE;
+		return false;
 
 	float pickupTime = pPlayer->m_flNextWeaponPickup[pItem->m_iId];
 
 	if ( pickupTime != 0 && pickupTime > gpGlobals->time &&
 		!( pItem->pev->spawnflags & ( SF_CREATEDWEAPON | SF_GIVENITEM ) ) )
-		return FALSE;
+		return false;
 
 	if ( CVAR_GET_FLOAT( "mp_weaponstay" ) > 0 &&
 		!( pItem->pev->spawnflags & SF_CREATEDWEAPON ) &&
@@ -1471,7 +1465,7 @@ BOOL CHalfLifeMultiplay::CanHavePlayerItem( CBasePlayer *pPlayer, CBasePlayerIte
 			CBasePlayerItem *it = pPlayer->FindItem( STRING( pItem->pev->classname ) );
 
 		if ( it && !it->CanHaveDuplicates() )
-			return FALSE;
+			return false;
 	}
 
 	return CGameRules::CanHavePlayerItem( pPlayer, pItem );
@@ -1516,12 +1510,6 @@ float CHalfLifeMultiplay::FlItemRespawnTime( CItem *pItem )
 Vector CHalfLifeMultiplay::VecItemRespawnSpot( CItem *pItem )
 {
 	return pItem->pev->origin;
-}
-
-float CGameRules::FlInventoryRespawnTime( CItemInventory *item )
-{
-	// The single-player rules share the inventory respawn policy
-	return gpGlobals->time + item->m_RespawnDelay.GetRespawnTime( 30.0f, false );
 }
 
 float CHalfLifeMultiplay::FlInventoryRespawnTime( CItemInventory *item )
@@ -1656,7 +1644,7 @@ void CHalfLifeMultiplay :: GoToIntermission( void )
 	MESSAGE_BEGIN(MSG_ALL, SVC_INTERMISSION);
 	MESSAGE_END();
 
-	g_flIntermissionStartTime = gpGlobals->time;
+	m_flIntermissionStartTime = gpGlobals->time;
 
 	// bounds check
 	float flChatTime = V_max( MIN_INTERMISSION_TIME, V_min( MAX_INTERMISSION_TIME, CVAR_GET_FLOAT( "mp_chattime" ) ) );
