@@ -140,13 +140,13 @@ bool HandleLockSounds( locksound_t &sounds, LockSoundsIndices &indices, KeyValue
 	else if ( FStrEq( pkvd->szKeyName, "unlocked_sentence" ) )
 		indices.m_bUnlockedSentence = (BYTE) (int) atof( pkvd->szValue );
 	else if ( FStrEq( pkvd->szKeyName, "locked_sound_override" ) )
-		sounds.sLockedSound = ALLOC_STRING( pkvd->szValue );
+		sounds.sLockedSound = AllocStringLocal( pkvd->szValue );
 	else if ( FStrEq( pkvd->szKeyName, "locked_sentence_override" ) )
-		sounds.sLockedSentence = ALLOC_STRING( pkvd->szValue );
+		sounds.sLockedSentence = AllocStringLocal( pkvd->szValue );
 	else if ( FStrEq( pkvd->szKeyName, "unlocked_sound_override" ) )
-		sounds.sUnlockedSound = ALLOC_STRING( pkvd->szValue );
+		sounds.sUnlockedSound = AllocStringLocal( pkvd->szValue );
 	else if ( FStrEq( pkvd->szKeyName, "unlocked_sentence_override" ) )
-		sounds.sUnlockedSentence = ALLOC_STRING( pkvd->szValue );
+		sounds.sUnlockedSentence = AllocStringLocal( pkvd->szValue );
 	else
 		return pkvd->fHandled != 0;
 
@@ -230,6 +230,52 @@ void CStartStopVars::TriggerStoppedTargets( CBaseEntity *owner, EntityHandle<CBa
 	if ( m_iszFireOnStop )
 		FireTargets( STRING( m_iszFireOnStop ), activator, owner,
 		             (USE_TYPE) m_iFireOnStopTriggerState, 0 );
+}
+
+bool COpenClosableVars::KeyValue( KeyValueData *pkvd )
+{
+	if ( FStrEq( pkvd->szKeyName, "fireonopening" ) )
+	{
+		m_iszFireOnOpening = AllocStringLocal( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if ( FStrEq( pkvd->szKeyName, "fireonopening_triggerstate" ) )
+	{
+		m_iFireOnOpeningTriggerState = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if ( FStrEq( pkvd->szKeyName, "fireonclosing" ) )
+	{
+		m_iszFireOnClosing = AllocStringLocal( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if ( FStrEq( pkvd->szKeyName, "fireonclosing_triggerstate" ) )
+	{
+		m_iFireOnClosingTriggerState = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if ( FStrEq( pkvd->szKeyName, "fireonopened" ) || FStrEq( pkvd->szKeyName, "fireonopen" ) )
+	{
+		m_iszFireOnOpened = AllocStringLocal( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if ( FStrEq( pkvd->szKeyName, "fireonopened_triggerstate" ) )
+	{
+		m_iFireOnOpenedTriggerState = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if ( FStrEq( pkvd->szKeyName, "fireonclosed" ) )
+	{
+		m_iszFireOnClosed = AllocStringLocal( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+	else if ( FStrEq( pkvd->szKeyName, "fireonclosed_triggerstate" ) )
+	{
+		m_iFireOnClosedTriggerState = atoi( pkvd->szValue );
+		pkvd->fHandled = TRUE;
+	}
+
+	return pkvd->fHandled != 0;
 }
 
 void COpenClosableVars::TriggerMoveStartedTargets( CBaseEntity *owner, EntityHandle<CBaseEntity> &activator,
@@ -393,6 +439,28 @@ void CBaseDoor::LogDamage( float damage, Vector direction )
 	}
 }
 
+float CBaseDoor::GetRecentTotalDamage( float &maximum, Vector &direction, float period )
+{
+	float total = 0;
+	float cutoff = gpGlobals->time - period;
+
+	for ( int i = 0; i < ARRAYSIZE( m_flDamage ); ++i )
+	{
+		if ( m_flDamageTime[i] >= cutoff )
+		{
+			total += m_flDamage[i];
+
+			if ( m_flDamage[i] > maximum )
+			{
+				maximum = m_flDamage[i];
+				direction = m_vecDamageDirection[i];
+			}
+		}
+	}
+
+	return total;
+}
+
 void CBaseDoor::DamageSound( void )
 {
 	Materials material = m_Material;
@@ -456,27 +524,17 @@ void CBaseDoor::DamageSound( void )
 	                0, pitch, 0, false, g_vecZero );
 }
 
-CBaseEntity *DoorDamageAttacker( entvars_t *attacker )
-{
-	edict_t *entity = attacker ? attacker->pContainingEntity : NULL;
-
-	if ( !entity )
-		entity = INDEXENT( 0 );
-
-	return entity && !entity->free ? (CBaseEntity *) GET_PRIVATE( entity ) : NULL;
-}
-
 int CBaseDoor::TakeDamage( entvars_t *inflictor, entvars_t *attacker, float damage, int damageType )
 {
 	if ( !IsBreakable() )
 		return 0;
 
-	CBaseEntity *attackerEntity = DoorDamageAttacker( attacker );
+	CBaseEntity *attackerEntity = CBaseEntity::Instance( attacker );
 
 	if ( attackerEntity && attackerEntity->IsPlayer() )
 		damage *= attackerEntity->MyMonsterPointer()->m_flEffectDamage;
 
-	attackerEntity = DoorDamageAttacker( attacker );
+	attackerEntity = CBaseEntity::Instance( attacker );
 
 	if ( CheckAttacker( attackerEntity ) )
 		return 0;
@@ -484,7 +542,7 @@ int CBaseDoor::TakeDamage( entvars_t *inflictor, entvars_t *attacker, float dama
 	Vector direction = inflictor->origin - ( pev->absmin + pev->size * 0.5f );
 
 	if ( attacker == inflictor && FClassnameIs( attacker, "player" ) && m_fInstantBreak
-	     && CanInstantBreak( DoorDamageAttacker( attacker ), m_instantBreakWeapon ) )
+	     && CanInstantBreak( CBaseEntity::Instance( attacker ), m_instantBreakWeapon ) )
 		damage = pev->health;
 
 	if ( m_fOnlyTrigger )
@@ -523,7 +581,7 @@ int CBaseDoor::TakeDamage( entvars_t *inflictor, entvars_t *attacker, float dama
 		Die();
 
 		if ( attacker )
-			FireTargets( STRING( m_iszFireOnBreak ), DoorDamageAttacker( attacker ), this, USE_TOGGLE, 0 );
+			FireTargets( STRING( m_iszFireOnBreak ), CBaseEntity::Instance( attacker ), this, USE_TOGGLE, 0 );
 
 		return 0;
 	}
@@ -534,7 +592,7 @@ int CBaseDoor::TakeDamage( entvars_t *inflictor, entvars_t *attacker, float dama
 
 void CBaseDoor::TraceAttack( entvars_t *attacker, float damage, Vector direction, TraceResult *trace, int damageType )
 {
-	CBaseEntity *attackerEntity = m_fRepairable ? DoorDamageAttacker( attacker ) : NULL;
+	CBaseEntity *attackerEntity = m_fRepairable ? CBaseEntity::Instance( attacker ) : NULL;
 	bool repairing = false;
 
 	if ( attackerEntity && ( damageType & DMG_CLUB ) && attackerEntity->IsNetClient() )
@@ -704,9 +762,6 @@ void PlayLockSounds(entvars_t *pev, locksound_t *pls, int flocked, int fbutton)
 
 void CBaseDoor::KeyValue( KeyValueData *pkvd )
 {
-	if ( HandleLockSounds( m_ls, m_LockSoundsIndices, pkvd ) && pkvd->fHandled )
-		return;
-
 	if ( FStrEq( pkvd->szKeyName, "m_iOpenFlags" ) )
 	{
 		m_iOpenFlags = atoi( pkvd->szValue );
@@ -747,79 +802,18 @@ void CBaseDoor::KeyValue( KeyValueData *pkvd )
 		m_bHealthValue = (BYTE) (int) atof(pkvd->szValue);
 		pkvd->fHandled = TRUE;
 	}
+	else if ( HandleLockSounds( m_ls, m_LockSoundsIndices, pkvd ) )
+		return;
 	else if (FStrEq(pkvd->szKeyName, "WaveHeight"))
 	{
 		pev->scale = (float) ( atof(pkvd->szValue) * 0.125 );
 		pkvd->fHandled = TRUE;
 	}
-	else if ( FStrEq( pkvd->szKeyName, "fireonstart" ) )
-	{
-		m_StartStopVars.m_iszFireOnStart = ALLOC_STRING( pkvd->szValue );
-		pkvd->fHandled = TRUE;
-	}
-	else if ( FStrEq( pkvd->szKeyName, "fireonstart_triggerstate" ) )
-	{
-		m_StartStopVars.m_iFireOnStartTriggerState = atoi( pkvd->szValue );
-		pkvd->fHandled = TRUE;
-	}
-	else if ( FStrEq( pkvd->szKeyName, "fireonstop" ) )
-	{
-		m_StartStopVars.m_iszFireOnStop = ALLOC_STRING( pkvd->szValue );
-		pkvd->fHandled = TRUE;
-	}
-	else if ( FStrEq( pkvd->szKeyName, "fireonstop_triggerstate" ) )
-	{
-		m_StartStopVars.m_iFireOnStopTriggerState = atoi( pkvd->szValue );
-		pkvd->fHandled = TRUE;
-	}
-	else if ( FStrEq( pkvd->szKeyName, "fireonopening" ) )
-	{
-		m_OpenClosableVars.m_iszFireOnOpening = ALLOC_STRING( pkvd->szValue );
-		pkvd->fHandled = TRUE;
-	}
-	else if ( FStrEq( pkvd->szKeyName, "fireonopening_triggerstate" ) )
-	{
-		m_OpenClosableVars.m_iFireOnOpeningTriggerState = atoi( pkvd->szValue );
-		pkvd->fHandled = TRUE;
-	}
-	else if ( FStrEq( pkvd->szKeyName, "fireonclosing" ) )
-	{
-		m_OpenClosableVars.m_iszFireOnClosing = ALLOC_STRING( pkvd->szValue );
-		pkvd->fHandled = TRUE;
-	}
-	else if ( FStrEq( pkvd->szKeyName, "fireonclosing_triggerstate" ) )
-	{
-		m_OpenClosableVars.m_iFireOnClosingTriggerState = atoi( pkvd->szValue );
-		pkvd->fHandled = TRUE;
-	}
-	else if ( FStrEq( pkvd->szKeyName, "fireonopened" ) )
-	{
-		m_OpenClosableVars.m_iszFireOnOpened = ALLOC_STRING( pkvd->szValue );
-		pkvd->fHandled = TRUE;
-	}
-	else if ( FStrEq( pkvd->szKeyName, "fireonopened_triggerstate" ) )
-	{
-		m_OpenClosableVars.m_iFireOnOpenedTriggerState = atoi( pkvd->szValue );
-		pkvd->fHandled = TRUE;
-	}
-	else if ( FStrEq( pkvd->szKeyName, "fireonclosed" ) )
-	{
-		m_OpenClosableVars.m_iszFireOnClosed = ALLOC_STRING( pkvd->szValue );
-		pkvd->fHandled = TRUE;
-	}
-	else if ( FStrEq( pkvd->szKeyName, "fireonclosed_triggerstate" ) )
-	{
-		m_OpenClosableVars.m_iFireOnClosedTriggerState = atoi( pkvd->szValue );
-		pkvd->fHandled = TRUE;
-	}
-	else if ( FStrEq( pkvd->szKeyName, "fireonopen" ) )
-	{
-		m_OpenClosableVars.m_iszFireOnOpened = ALLOC_STRING( pkvd->szValue );
-		pkvd->fHandled = TRUE;
-	}
+	else if ( m_StartStopVars.KeyValue( pkvd ) || m_OpenClosableVars.KeyValue( pkvd ) )
+		return;
 	else if ( FStrEq( pkvd->szKeyName, "fireonbreak" ) )
 	{
-		m_iszFireOnBreak = ALLOC_STRING( pkvd->szValue );
+		m_iszFireOnBreak = AllocStringLocal( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
 	else if ( FStrEq( pkvd->szKeyName, "explosion" ) )
@@ -852,7 +846,7 @@ void CBaseDoor::KeyValue( KeyValueData *pkvd )
 	}
 	else if ( FStrEq( pkvd->szKeyName, "gibmodel" ) )
 	{
-		m_iszGibModel = ALLOC_STRING( pkvd->szValue );
+		m_iszGibModel = AllocStringLocal( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
 	else if ( FStrEq( pkvd->szKeyName, "explodemagnitude" ) )
@@ -873,7 +867,7 @@ void CBaseDoor::KeyValue( KeyValueData *pkvd )
 	}
 	else if ( FStrEq( pkvd->szKeyName, "displayname" ) )
 	{
-		m_iszDisplayName = ALLOC_STRING( pkvd->szValue );
+		m_iszDisplayName = AllocStringLocal( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
 	else if ( FStrEq( pkvd->szKeyName, "classify" ) )
@@ -1040,7 +1034,7 @@ void CBaseDoor::Spawn( )
 	if (pev->speed == 0)
 		pev->speed = 100;
 
-	m_flTWidth = 0;
+	m_flActivateFinished = 0;
 	RecalculateVectors();
 	ASSERTSZ(m_vecPosition1 != m_vecPosition2, "door start/end positions are equal");
 	if ( FBitSet (pev->spawnflags, SF_DOOR_START_OPEN) )
@@ -1258,11 +1252,10 @@ void CBaseDoor::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE use
 	if ( m_toggle_state == TS_AT_BOTTOM || ( FBitSet(pev->spawnflags, SF_DOOR_NO_AUTO_RETURN) && m_toggle_state == TS_AT_TOP) )
 	{
 		DoorActivate();
-}
+	}
 	else if ( m_iObeyTriggerMode == 2 && ( ( m_toggle_state == TS_GOING_DOWN && useType == USE_ON ) || ( m_toggle_state == TS_GOING_UP && useType == USE_OFF ) || ( g_iMapForGameVersion >= 517 && useType == USE_TOGGLE ) ) )
 	{
-		if ( m_toggle_state != TS_AT_TOP )
-			DoorChangeDirection();
+		DoorChangeDirection();
 	}
 }
 
@@ -1477,7 +1470,7 @@ void CBaseDoor::DoorHitBottom( void )
 
 void CBaseDoor::Blocked( CBaseEntity *pOther )
 {
-	if ( !BlockedByEntity( pOther, pev->dmg ) || m_flTWidth > gpGlobals->time )
+	if ( !BlockedByEntity( pOther, pev->dmg ) || m_flActivateFinished > gpGlobals->time )
 		return;
 
 	// if a door has a negative wait, it would never come back if blocked,
@@ -1485,7 +1478,7 @@ void CBaseDoor::Blocked( CBaseEntity *pOther )
 
 	if (m_flWait >= 0)
 	{
-		m_flTWidth = gpGlobals->time + 0.2f;
+		m_flActivateFinished = gpGlobals->time + 0.2;
 
 		if ( !FBitSet( pev->spawnflags, SF_DOOR_SILENT ) && ( pev->noiseMoving || m_bMoveSnd ) )
 			EMIT_SOUND_DYN( edict(), CHAN_STATIC, STRING( pev->noiseMoving ), 0, 0, SND_STOP, PITCH_NORM, 0, false, g_vecZero );
@@ -1539,7 +1532,7 @@ void CBaseDoor::Blocked( CBaseEntity *pOther )
 						else if ( pDoor->m_toggle_state == TS_GOING_UP )
 			pDoor->DoorGoDown();
 
-		pDoor->m_flTWidth = gpGlobals->time + 0.2f;
+		pDoor->m_flActivateFinished = gpGlobals->time + 0.2;
 	}
 }
 
@@ -1651,31 +1644,15 @@ void CBaseDoor::Die( void )
 	if ( sound )
 		EMIT_SOUND_DYN( edict(), CHAN_VOICE, sound, volume, ATTN_NORM, 0, pitch, 0, false, g_vecZero );
 
-	float totalDamage = damage;
-	float largestDamage = damage;
+	float totalDamage = fabsf( pev->health );
+	float largestDamage = totalDamage;
 	Vector velocity = g_vecZero;
 
 	if ( m_Explosion == expDirected && !m_fBrokenByTrigger )
 	{
-		float earliestTime = gpGlobals->time - 0.3f;
 		Vector direction = g_vecZero;
-
-		totalDamage = 0;
 		largestDamage = 0;
-
-		for ( int i = 0; i < ARRAYSIZE( m_flDamage ); ++i )
-		{
-			if ( m_flDamageTime[i] >= earliestTime )
-			{
-				totalDamage += m_flDamage[i];
-
-				if ( m_flDamage[i] > largestDamage )
-				{
-					largestDamage = m_flDamage[i];
-					direction = m_vecDamageDirection[i];
-				}
-			}
-		}
+		totalDamage = GetRecentTotalDamage( largestDamage, direction, 0.3f );
 
 		float magnitude = (float) fmin( fmax( totalDamage * 2.3 * materialScale, 60.0 ), 1300.0 );
 
@@ -1693,10 +1670,10 @@ void CBaseDoor::Die( void )
 	if ( diagonal < 165 )
 		sizeScale = diagonal > 80 ? ( 165 - diagonal ) / 56.666668f + 1 : 2.5f;
 
-	// Test the scaled component without scaling the saved value
 	for ( int i = 0; i < 3; ++i )
 	{
-		if ( velocity[i] * sizeScale >= 1300 )
+		velocity[i] *= sizeScale;
+		if ( velocity[i] > 1300 )
 			velocity[i] = 1300;
 	}
 
@@ -1907,12 +1884,20 @@ void CRotDoor :: SetToggleState( int state )
 		pev->angles = m_vecAngle1;
 
 	UTIL_SetOrigin( pev, pev->origin );
+	SetModel_Intercept( edict(), STRING( pev->model ) );
+	UTIL_SetSize( pev, pev->mins, pev->maxs );
 }
 
 
 class CMomentaryDoor : public CBaseToggle
 {
 public:
+	CMomentaryDoor()
+		: m_StartStopVars{ 0, USE_TOGGLE, 0, USE_TOGGLE },
+		  m_OpenClosableVars{ 0, USE_TOGGLE, 0, USE_TOGGLE, 0, USE_TOGGLE, 0, USE_TOGGLE }
+	{
+	}
+
 	void	Spawn( void );
 	void Precache( void );
 
@@ -1932,10 +1917,11 @@ public:
 	virtual int	Restore( CRestore &restore );
 	static	TYPEDESCRIPTION m_SaveData[];
 
-	void EXPORT DoorMoveDone( void );
-
 	BYTE	m_bMoveSnd;			// sound a door makes while moving
 	BYTE	m_bStopSnd;			// sound a door makes when it stops
+
+	CStartStopVars		m_StartStopVars;
+	COpenClosableVars	m_OpenClosableVars;
 };
 
 LINK_ENTITY_TO_CLASS( momentary_door, CMomentaryDoor );
@@ -2025,12 +2011,12 @@ void CMomentaryDoor::KeyValue( KeyValueData *pkvd )
 
 	if (FStrEq(pkvd->szKeyName, "movesnd"))
 	{
-		m_bMoveSnd = atof(pkvd->szValue);
+		m_bMoveSnd = (BYTE) (int) atof(pkvd->szValue);
 		pkvd->fHandled = TRUE;
 	}
 	else if (FStrEq(pkvd->szKeyName, "stopsnd"))
 	{
-		m_bStopSnd = atof(pkvd->szValue);
+		m_bStopSnd = (BYTE) (int) atof(pkvd->szValue);
 		pkvd->fHandled = TRUE;
 	}
 	else if (FStrEq(pkvd->szKeyName, "healthvalue"))
@@ -2038,7 +2024,7 @@ void CMomentaryDoor::KeyValue( KeyValueData *pkvd )
 //		m_bHealthValue = atof(pkvd->szValue);
 		pkvd->fHandled = TRUE;
 	}
-	else
+	else if ( !m_StartStopVars.KeyValue( pkvd ) && !m_OpenClosableVars.KeyValue( pkvd ) )
 		CBaseToggle::KeyValue( pkvd );
 }
 
@@ -2064,13 +2050,4 @@ void CMomentaryDoor::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 		EMIT_SOUND(ENT(pev), CHAN_STATIC, (char*)STRING(pev->noiseMoving), 1, ATTN_NORM);
 
 	LinearMove( move, speed );
-}
-
-//
-// The door has reached needed position.
-//
-void CMomentaryDoor::DoorMoveDone( void )
-{
-	STOP_SOUND(ENT(pev), CHAN_STATIC, (char*)STRING(pev->noiseMoving) );
-	EMIT_SOUND(ENT(pev), CHAN_STATIC, (char*)STRING(pev->noiseArrived), 1, ATTN_NORM);
 }
