@@ -257,6 +257,7 @@ public:
 	virtual VOTEINPUT LastVoteInput();
 	virtual void InitVote();
 	virtual float TimeToStartNextVote();
+	virtual void ResetView( void );
 
 	void CachePVS( unsigned char *pvs ) { m_pCachedPVS = pvs; }
 	bool IsPVS( unsigned char *pvs ) const { return pvs && m_pCachedPVS == pvs; }
@@ -268,7 +269,6 @@ public:
 
 	float     m_flNextMiscCommandTime;
 	float     m_flNextNpcCommandTime;
-	float     m_flNextStuckKillTime;
 	bool      m_fDonorExtras;
 	float     m_flNextVoteTime;
 	VOTEINPUT m_iLastVoteInput;

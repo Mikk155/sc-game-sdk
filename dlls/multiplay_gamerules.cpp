@@ -67,7 +67,6 @@ extern int gmsgDeathMsg;	// client dll messages
 extern int gmsgScoreInfo;
 extern int gmsgServerName;
 
-extern int g_teamplay;
 
 #define ITEM_RESPAWN_TIME	30
 #define WEAPON_RESPAWN_TIME	20
@@ -897,7 +896,6 @@ BOOL CHalfLifeMultiplay :: ClientConnected( edict_t *pEntity, const char *pszNam
 	return allow;
 }
 
-extern int gmsgSayText;
 extern int gmsgGameMode;
 
 void CHalfLifeMultiplay :: UpdateGameMode( CBasePlayer *pPlayer )
@@ -909,28 +907,6 @@ void CHalfLifeMultiplay :: UpdateGameMode( CBasePlayer *pPlayer )
 
 void CHalfLifeMultiplay :: InitHUD( CBasePlayer *pl )
 {
-	// notify other clients of player joining the game
-	UTIL_ClientPrintAll( HUD_PRINTNOTIFY, UTIL_VarArgs( "%s has joined the game\n", 
-		( pl->pev->netname && STRING(pl->pev->netname)[0] != 0 ) ? STRING(pl->pev->netname) : "unconnected" ) );
-
-	// team match?
-	if ( g_teamplay )
-	{
-		UTIL_LogPrintf( "\"%s<%i><%s><%s>\" entered the game\n",  
-			STRING( pl->pev->netname ), 
-			GETPLAYERUSERID( pl->edict() ),
-			GETPLAYERAUTHID( pl->edict() ),
-			g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( pl->edict() ), "model" ) );
-	}
-	else
-	{
-		UTIL_LogPrintf( "\"%s<%i><%s><%i>\" entered the game\n",  
-			STRING( pl->pev->netname ), 
-			GETPLAYERUSERID( pl->edict() ),
-			GETPLAYERAUTHID( pl->edict() ),
-			GETPLAYERUSERID( pl->edict() ) );
-	}
-
 	UpdateGameMode( pl );
 
 	// Send a score update to enable the HUD scoreboard
@@ -1003,52 +979,42 @@ void CHalfLifeMultiplay :: ClientDisconnected( edict_t *pClient )
 	else
 		m_flEmptyServerTime = -1.0f;
 
-	if ( pClient )
+	if ( !pClient )
 	{
-		MESSAGE_BEGIN( MSG_ALL, gmsgSpectator );
-			WRITE_BYTE( ENTINDEX( pClient ) );
-			WRITE_BYTE( 0 );
-		MESSAGE_END();
+		FireTargets( "game_playerleave", NULL, NULL, USE_TOGGLE, 0 );
+		UTIL_LogPrintf( "Unknown player disconnected\n" );
+		return;
+	}
 
-		CBasePlayer *pPlayer = (CBasePlayer *)CBaseEntity::Instance( pClient );
+	MESSAGE_BEGIN( MSG_ALL, gmsgSpectator );
+		WRITE_BYTE( ENTINDEX( pClient ) );
+		WRITE_BYTE( 0 );
+	MESSAGE_END();
 
-		if ( pPlayer )
-		{
-			FireTargets( "game_playerleave", pPlayer, pPlayer, USE_TOGGLE, 0 );
+	CBasePlayer *player = (CBasePlayer *)CBaseEntity::Instance( pClient );
 
-			// team match?
-			if ( g_teamplay )
-			{
-				UTIL_LogPrintf( "\"%s<%i><%s><%s>\" disconnected\n",  
-					STRING( pPlayer->pev->netname ), 
-					GETPLAYERUSERID( pPlayer->edict() ),
-					GETPLAYERAUTHID( pPlayer->edict() ),
-					g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( pPlayer->edict() ), "model" ) );
-			}
-			else
-			{
-				UTIL_LogPrintf( "\"%s<%i><%s><%i>\" disconnected\n",  
-					STRING( pPlayer->pev->netname ), 
-					GETPLAYERUSERID( pPlayer->edict() ),
-					GETPLAYERAUTHID( pPlayer->edict() ),
-					GETPLAYERUSERID( pPlayer->edict() ) );
-			}
+	FireTargets( "game_playerleave", player, player, USE_TOGGLE, 0 );
 
-			pPlayer->RemoveAllItems( TRUE );// destroy all of the players weapons and items
+	if ( !player )
+		return;
 
-			for ( int i = 1; i <= gpGlobals->maxClients; i++ )
-			{
-				CBasePlayer *pOther = (CBasePlayer *) UTIL_PlayerByIndex( i );
+	player->ResetView();
+	player->RemoveAllItems( true, true );
 
-				if ( !pOther || pOther == pPlayer )
-					continue;
+	CBaseEntity *other = NULL;
 
-				CObserver *pObserver = pOther->GetObserver();
+	while ( ( other = UTIL_FindEntityByClassname( other, "player" ) ) != NULL )
+	{
+		if ( !other->pev || !other->edict() || other->edict()->free || FNullEnt( other->edict() ) )
+			break;
 
-				if ( pObserver->GetObserverTarget() == pPlayer )
-					pObserver->ResetObserverTarget();
-			}
-		}
+		if ( other == player )
+			continue;
+
+		CObserver *observer = ( (CBasePlayer *)other )->GetObserver();
+
+		if ( observer->GetObserverTarget() == player )
+			observer->ResetObserverTarget();
 	}
 }
 

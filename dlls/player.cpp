@@ -4549,6 +4549,9 @@ void CBasePlayer::OnDisconnect( void )
 	if ( m_hVehicle )
 		( (CAdvFuncVehicle *) (CBaseEntity *) m_hVehicle )->PlayerExit( this, true );
 
+	if ( m_hCamera )
+		m_hCamera->Use( this, this, USE_OFF, 0 );
+
 	Inventory_RemoveAllFromHolder( this, false, false, false );
 }
 
@@ -5074,6 +5077,11 @@ void CBasePlayer::SendCurrentWeapon( int iState, int iId, int iClip, int iClip2 
 void CBasePlayer::SendNoCurrentWeapon( void )
 {
 	SendCurrentWeapon( 0, WEAPON_NONE_SELECTED, 0, 0 );
+}
+
+void CBasePlayer::ResetView( void )
+{
+	SET_VIEW( edict(), edict() );
 }
 
 void CBasePlayer::ResetHUD( void )

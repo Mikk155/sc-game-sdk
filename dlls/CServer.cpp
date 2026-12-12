@@ -64,7 +64,7 @@ public:
 	CServerState();
 	~CServerState();
 	CBasePlayer *Player( unsigned int slot ) const;
-	bool BindPlayer( unsigned int slot, CBasePlayer *player );
+	bool BindPlayer( unsigned int slot, CBasePlayer *player, bool joining = false );
 	void ResetPlayer( unsigned int slot );
 	void SendIdentity( unsigned int slot );
 	void SendGildedUzis( unsigned int slot );
@@ -137,7 +137,7 @@ CBasePlayer *CServerState::Player( unsigned int slot ) const
 	return player && player->IsPlayer() && player->m_fConnected ? player : NULL;
 }
 
-bool CServerState::BindPlayer( unsigned int slot, CBasePlayer *player )
+bool CServerState::BindPlayer( unsigned int slot, CBasePlayer *player, bool joining )
 {
 	if ( !slot || slot >= SERVER_PLAYER_SLOTS || slot > (unsigned int) gpGlobals->maxClients
 	     || !player || !player->pev || !player->IsPlayer() || !player->m_fConnected )
@@ -148,7 +148,7 @@ bool CServerState::BindPlayer( unsigned int slot, CBasePlayer *player )
 	if ( !entity || entity->free || player->edict() != entity || CBaseEntity::Instance( entity ) != player )
 		return false;
 
-	if ( Player( slot ) != player )
+	if ( joining || Player( slot ) != player )
 	{
 		ResetPlayer( slot );
 
@@ -377,9 +377,9 @@ bool CServer::ClientConnected( edict_s *client, const char *name, const char *ad
 
 void CServer::ClientPutInServer( CBasePlayer *player )
 {
-	unsigned int slot = player ? player->entindex() : NULL;
+	unsigned int slot = player ? player->entindex() : 0;
 
-	if ( !m_pState->BindPlayer( slot, player ) )
+	if ( !m_pState->BindPlayer( slot, player, true ) )
 		return;
 
 	const char *authId = GETPLAYERAUTHID( player->edict() );
@@ -394,14 +394,15 @@ void CServer::ClientPutInServer( CBasePlayer *player )
 	m_pState->SendIdentity( slot );
 }
 
-void CServer::ClientDisconnected( edict_t *client )
+void CServer::ClientDisconnected( CBasePlayer *player )
 {
-	unsigned int slot = client ? ENTINDEX( client ) : 0;
-
-	if ( !slot || slot >= SERVER_PLAYER_SLOTS )
+	if ( !player )
 		return;
 
-	m_pState->ResetPlayer( slot );
+	unsigned int slot = player->entindex();
+
+	if ( slot && slot < SERVER_PLAYER_SLOTS )
+		m_pState->ResetPlayer( slot );
 
 	if ( m_pState->playerCount )
 		m_pState->playerCount--;
