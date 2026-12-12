@@ -84,9 +84,6 @@ LINK_ENTITY_TO_CLASS(info_player_deathmatch,CBaseDMStart);
 LINK_ENTITY_TO_CLASS(info_player_dm2,CBaseDMStart);
 LINK_ENTITY_TO_CLASS(info_player_start,CPointEntity);
 LINK_ENTITY_TO_CLASS(info_player_coop,CPointEntity);
-#ifndef __linux__
-LINK_ENTITY_TO_CLASS(info_landmark,CPointEntity);
-#endif
 
 void CBaseDMStart::Spawn( void )
 {
