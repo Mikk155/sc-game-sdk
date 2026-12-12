@@ -13,6 +13,8 @@
 
 extern CCVar log_commands;
 
+CConCommandSystem *g_pConCommandSystem;
+
 enum
 {
 	COMMAND_SYSTEM_STOPPED,
@@ -63,12 +65,10 @@ CConCommandSystem::~CConCommandSystem()
 
 CConCommandSystem *CConCommandSystem::GetInstance(void)
 {
-	static CConCommandSystem *pInstance;
+	if (!g_pConCommandSystem)
+		g_pConCommandSystem = new CConCommandSystem;
 
-	if (!pInstance)
-		pInstance = new CConCommandSystem;
-
-	return pInstance;
+	return g_pConCommandSystem;
 }
 
 void CConCommandSystem::Initialize(void)
