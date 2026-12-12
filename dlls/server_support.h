@@ -2,11 +2,39 @@
 #define SERVER_SUPPORT_H
 
 struct RGBA;
+class CASBaseClass;
 class CHashStringPool;
 class CBasePlayer;
 struct edict_s;
 
 extern CHashStringPool g_StringPool;
+
+class CASInstanceTracker
+{
+public:
+	CASInstanceTracker();
+	~CASInstanceTracker();
+
+	void AddInstance( CASBaseClass *instance );
+	void RemoveInstance( CASBaseClass *instance );
+	void OutputReport( const char *name ) const;
+	void Clear( void );
+
+private:
+	struct Instance
+	{
+		Instance		*next;
+		CASBaseClass	*object;
+		char			*location;
+	};
+
+	Instance	*m_pHead;
+};
+
+CASInstanceTracker *GetASInstanceTracker( void );
+
+void CVAR_SetFloatSilent( const char *name, float value );
+void CVAR_SetStringSilent( const char *name, const char *value );
 
 bool UTIL_StringToRGBA(RGBA &color, const char *text, char separator = ' ');
 void WRITE_RGBA(const RGBA &color);

@@ -790,4 +790,5 @@ void GameDLLUninit( void )
 	g_StringPool.Clear();
 	DestroyMapCycle( &g_mapcycle );
 	RemoveGlobalEntvarsList();
+	GetASInstanceTracker()->OutputReport( "Shutdown" );
 }
