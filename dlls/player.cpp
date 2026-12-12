@@ -3931,15 +3931,13 @@ Reset stuff so that the state is transmitted.
 */
 void CBasePlayer :: ForceClientDllUpdate( void )
 {
-	m_iClientHealth  = -1;
+	m_iClientHealth = -1;
+	m_iClientArmor = -1;
 	m_iClientBattery = -1;
-	m_iTrain |= TRAIN_NEW;  // Force new train message.
-	m_fWeapon = FALSE;          // Force weapon send
-	m_fKnownItem = FALSE;    // Force weaponinit messages.
-	m_fInitHUD = TRUE;		// Force HUD gmsgResetHUD message
+	m_iTrain |= TRAIN_NEW;
+	m_fWeapon = FALSE;
+	m_fKnownItem = FALSE;
 
-	// Now force all the necessary messages
-	//  to be sent.
 	UpdateClientData();
 }
 
@@ -4005,8 +4003,11 @@ void CBasePlayer::ImpulseCommands( )
 
 		break;
 
+	case 204:
+		ForceClientDllUpdate();
+		break;
+
 	default:
-		// check all of the cheat impulse commands now
 		CheatImpulseCommands( iImpulse );
 		break;
 	}

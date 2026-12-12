@@ -402,10 +402,6 @@ void ClientCommand( edict_t *pEntity )
 	{
 		Host_Say( pEntity, 1 );
 	}
-	else if ( FStrEq(pcmd, "fullupdate" ) )
-	{
-		GetClassPtr((CBasePlayer *)pev)->ForceClientDllUpdate(); 
-	}
 	else if ( PerformPlayerCommands( GetClassPtr((CBasePlayer *)pev), pcmd, logCommand ) )
 	{
 	}
