@@ -60,7 +60,7 @@ extern CSoundEnt *pSoundEnt;
 
 extern CBaseEntity				*g_pLastSpawn;
 CGlobalState					gGlobalState;
-extern DLL_GLOBAL	int			gDisplayTitle;
+extern DLL_GLOBAL bool		gDisplayTitle;
 
 string_t g_szModelReplacement;
 string_t g_szSoundReplacement;
@@ -443,7 +443,7 @@ LINK_ENTITY_TO_CLASS( worldspawn, CWorld );
 #define SF_WORLD_TITLE		0x0002		// Display game title at startup
 #define SF_WORLD_FORCETEAM	0x0004		// Force teams
 
-extern DLL_GLOBAL BOOL		g_fGameOver;
+extern DLL_GLOBAL bool		g_fGameOver;
 float g_flWeaponCheat;
 
 CWorld *CWorld::GetInstance( void )
