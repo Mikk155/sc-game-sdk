@@ -960,9 +960,13 @@ void CHalfLifeMultiplay :: InitHUD( CBasePlayer *pl )
 	SendMapInfo( pl, votes.GetMapInVoteList( 0 ) ? "votemaplist"
 	                                          : CVAR_GET_STRING( "mapcyclefile" ) );
 
+	pl->InitVote();
+
 	MESSAGE_BEGIN( MSG_ONE, gmsgTimeEnd, NULL, pl->edict() );
 		WRITE_LONG( (int) ( CVAR_GET_FLOAT( "mp_timelimit" ) * 60.0f - gpGlobals->time ) );
 	MESSAGE_END();
+
+	pl->m_flNextVoteTime = 0;
 
 	MESSAGE_BEGIN( MSG_ONE, gmsgServerVer, NULL, pl->edict() );
 		WRITE_STRING( SVEN_GAME_VERSION_STRING );
