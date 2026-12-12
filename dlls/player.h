@@ -24,6 +24,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include "EntityHandle.h"
+#include "donid.h"
 #include "VoteDefs.h"
 
 enum DROP_TYPE : int;
@@ -308,6 +309,7 @@ public:
 	void SendScoreInfo( edict_t *recipient );
 	void SendScoreInfoToOtherPlayer( edict_t *recipient, int playerIndex, const char *classificationTag );
 
+	extrasinfo_s m_Extras;
 	int	m_iHideXtra;
 	int	m_iAdminLevel;
 	int	m_iHideAdmin;
@@ -616,8 +618,6 @@ public:
 
 	void SetCustomDecalFrames( int nFrames );
 	int GetCustomDecalFrames( void );
-
-	void TabulateAmmo( void );
 
 	float m_flStartCharge;
 	float m_flAmmoStartCharge;

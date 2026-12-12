@@ -29,7 +29,6 @@ enum
 
 struct ServerPlayerData
 {
-	extrasinfo_s       info;
 	servercryptdata_t  extras;
 	unsigned char      key[SERVER_CRYPTO_DIGEST_SIZE];
 	int                serial;
@@ -149,6 +148,10 @@ bool CServerState::BindPlayer( unsigned int slot, CBasePlayer *player, bool join
 
 		ServerPlayerData &state = players[slot];
 
+		memset( &player->m_Extras, 0, sizeof( player->m_Extras ) );
+		player->m_Extras.iLevel = EXTRAS_INIT;
+		player->m_Extras.flLastQuery = -1.0f;
+
 		state.used = true;
 		state.serial = entity->serialnumber;
 		state.userId = GETPLAYERUSERID( entity );
@@ -163,8 +166,6 @@ void CServerState::ResetPlayer( unsigned int slot )
 
 	crypto.ClearCryptData( state.extras );
 	memset( &state, 0, sizeof( state ) );
-	state.info.iLevel = EXTRAS_INIT;
-	state.info.flLastQuery = -1.0f;
 	state.nextRefresh = -1.0f;
 }
 
@@ -225,12 +226,17 @@ void CServerState::SendExtras( unsigned int source, unsigned int recipient )
 
 void CServerState::ApplyExtras( unsigned int slot, const extrasinfo_s &info )
 {
-	if ( !info.szAuthId[0] || info.iLevel < EXTRAS_BANNED || !Player( slot ) )
+	if ( !info.szAuthId[0] || info.iLevel < EXTRAS_BANNED )
+		return;
+
+	CBasePlayer *player = Player( slot );
+
+	if ( !player )
 		return;
 
 	ServerPlayerData &state = players[slot];
 
-	state.info = info;
+	player->m_Extras = info;
 	state.nextRefresh = gpGlobals->time + RANDOM_FLOAT( EXTRAS_REFRESH_MIN_TIME, EXTRAS_REFRESH_MAX_TIME );
 	state.dirty = true;
 
@@ -277,7 +283,7 @@ void CServerState::FinishQueries()
 
 			if ( BindPlayer( slot, player ) )
 			{
-				if ( result.iLevel >= EXTRAS_BANNED && players[slot].info != result )
+				if ( result.iLevel >= EXTRAS_BANNED && player->m_Extras != result )
 					ApplyExtras( slot, result );
 				else if ( query->database.GetError()[0] )
 					ALERT( at_error, "CPlayerDatabase: %s\n", query->database.GetError() );
@@ -397,6 +403,7 @@ int CServer::UpdatePlayerExtras( CBasePlayer *player, bool force )
 		return EXTRAS_INIT;
 
 	ServerPlayerData &state = m_pState->players[slot];
+	extrasinfo_s &extras = player->m_Extras;
 	const char *id = GETPLAYERAUTHID( player->edict() );
 
 	if ( !id || !*id )
@@ -415,7 +422,7 @@ int CServer::UpdatePlayerExtras( CBasePlayer *player, bool force )
 		UTIL_CopyString( info.szName, "Player", sizeof( info.szName ) );
 		info.iLevel = EXTRAS_INIT;
 		info.flLastQuery = -1.0f;
-		state.info = info;
+		extras = info;
 		return EXTRAS_INIT;
 	}
 
@@ -430,20 +437,20 @@ int CServer::UpdatePlayerExtras( CBasePlayer *player, bool force )
 		info.iLevel = EXTRAS_GOLD_UZI;
 		info.flLastQuery = -1.0f;
 
-		if ( state.info.iLevel == EXTRAS_INIT || force )
+		if ( extras.iLevel == EXTRAS_INIT || force )
 			m_pState->ApplyExtras( slot, info );
 		else
-			state.info = info;
+			extras = info;
 
-		return state.info.iLevel;
+		return extras.iLevel;
 	}
 
-	if ( state.info.iLevel == EXTRAS_ERROR && state.info.flLastQuery + 10.0f > gpGlobals->time )
+	if ( extras.iLevel == EXTRAS_ERROR && extras.flLastQuery + 10.0f > gpGlobals->time )
 		return EXTRAS_ERROR;
 
-	if ( state.info.iLevel == EXTRAS_INIT || state.info.iLevel == EXTRAS_ERROR || force )
+	if ( extras.iLevel == EXTRAS_INIT || extras.iLevel == EXTRAS_ERROR || force )
 	{
-		float lastQuery = state.info.flLastQuery < 0.0f ? -1.0f : state.info.flLastQuery;
+		float lastQuery = extras.flLastQuery < 0.0f ? -1.0f : extras.flLastQuery;
 
 		state.dirty = false;
 		state.nextRefresh = gpGlobals->time + RANDOM_FLOAT( 10.0f, 30.0f );
@@ -452,24 +459,24 @@ int CServer::UpdatePlayerExtras( CBasePlayer *player, bool force )
 
 		info.iLevel = EXTRAS_INIT;
 		info.flLastQuery = lastQuery;
-		state.info = info;
+		extras = info;
 
 		const extrasinfo_s *local = m_pState->local.Find( authId );
 
-		if ( local && state.info != *local )
+		if ( local && extras != *local )
 			m_pState->ApplyExtras( slot, *local );
 
-		if ( state.info.iLevel == EXTRAS_INIT )
+		if ( extras.iLevel == EXTRAS_INIT )
 		{
 			UTIL_CopyString( info.szAuthId, "VALVE_ID_PENDING", sizeof( info.szAuthId ) );
 			UTIL_CopyString( info.szName, "Player", sizeof( info.szName ) );
 			info.iLevel = EXTRAS_NONE;
-			state.info = info;
+			extras = info;
 		}
 
 		CVAR_SET_FLOAT( "sv_disable_online_api", 0.0f );
 
-		if ( m_pState->curlReady && ( state.info.flLastQuery < 0.0f || state.info.flLastQuery + 10.0f <= gpGlobals->time ) )
+		if ( m_pState->curlReady && ( extras.flLastQuery < 0.0f || extras.flLastQuery + 10.0f <= gpGlobals->time ) )
 		{
 			if ( !m_pState->ipAddress[0] )
 			{
@@ -493,14 +500,14 @@ int CServer::UpdatePlayerExtras( CBasePlayer *player, bool force )
 		}
 	}
 
-	return state.info.iLevel;
+	return extras.iLevel;
 }
 
 const extrasinfo_s *CServer::GetPlayerExtras( const CBasePlayer *player ) const
 {
 	unsigned int slot = player ? ENTINDEX( ENT( player->pev ) ) : 0;
 
-	return slot && slot < SERVER_PLAYER_SLOTS && m_pState->Player( slot ) ? &m_pState->players[slot].info : NULL;
+	return slot && slot < SERVER_PLAYER_SLOTS && m_pState->Player( slot ) == player ? &player->m_Extras : NULL;
 }
 
 void CServer::SendPlayerExtras( CBasePlayer *player, CBasePlayer *recipient )

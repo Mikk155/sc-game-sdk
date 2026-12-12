@@ -89,6 +89,8 @@ typedef enum
 	USE_KILL = 4,
 } USE_TYPE;
 
+const char *UseTypeStr( USE_TYPE useType );
+
 extern void FireTargets( const char *targetName, CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 
 typedef void (CBaseEntity::*BASEPTR)(void);
@@ -165,11 +167,18 @@ public:
 	// pointers to engine data
 	entvars_t *pev;		// Don't need to save/restore this pointer, the engine resets it
 
+#ifndef CLIENT_DLL
+	int					m_iExtraSpawnFlags;
+	float				m_flCreationTime;
+#endif
+
 	// path corners
 	CEntityHandle<CBaseEntity> m_hGoalEnt; // path corner we are heading towards
 
 #ifndef CLIENT_DLL
 	EHANDLE				m_pLink;// used for temporary link-list operations.
+	EHANDLE				m_pSightLink;
+	EHANDLE				m_hHealer;
 #else
 	CBaseEntity			*m_pLink;// used for temporary link-list operations.
 #endif
@@ -177,30 +186,34 @@ public:
 	CCustomKeyvalues	*m_pCustomKeyvalues;
 
 #ifndef CLIENT_DLL
-	float				m_flCreationTime;
-	int					m_iExtraSpawnFlags;
 	string_t			m_iszOnDestroy;
-	CScriptDictionary	*m_pUserData;
-	CStringMap			*m_pSoundReplacementMap;
-	bool				m_fCustomModel;
-
-	float				m_flMaximumFadeWait;
-	float				m_flMaximumFadeWaitB;
-	bool				m_fCanFadeStart;
-
-	unsigned int		m_uiEntityFlags;
-	Vector				m_vecLastOrigin;
-	unsigned int		m_uiPortalVisibilityGeneration[32 + 1];	// one per client, indexed by entity index
-
-	EHANDLE				m_pSightLink;	// Look's list of everything seen, corpses included
-	EHANDLE				m_hHealer;		// medic reserving this entity for healing or revival
 #endif
 
 	bool				m_fOverrideClass;
 	int					m_iClassSelection;
+
+#ifndef CLIENT_DLL
+	BASEPTR				m_pfnThink;
+	ENTITYFUNCPTR		m_pfnTouch;
+	USEPTR				m_pfnUse;
+	ENTITYFUNCPTR		m_pfnBlocked;
+#endif
+
 	bool				m_fPlayerAlly;
 
+#ifndef CLIENT_DLL
+	float				m_flMaximumFadeWait;
+	float				m_flMaximumFadeWaitB;
+	bool				m_fCanFadeStart;
+	CStringMap			*m_pSoundReplacementMap;
+#endif
+
 	string_t			m_iszSoundList;
+
+#ifndef CLIENT_DLL
+	bool				m_fCustomModel;
+	Vector				m_vecLastOrigin;
+#endif
 
 	int					targetnameOutFilterType;
 	int					classnameOutFilterType;
@@ -216,8 +229,18 @@ public:
 	float				m_flOriginalRenderAmount;
 	Vector				m_vecOriginalRenderColor;
 
+#ifndef CLIENT_DLL
+	CScriptDictionary	*m_pUserData;
+	unsigned int		m_uiPortalVisibilityGeneration[32];
+#endif
+
 	int					m_iTopColor;
 	int					m_iBottomColor;
+
+#ifndef CLIENT_DLL
+	string_t			m_iszAuthId;
+	unsigned int		m_uiEntityFlags;
+#endif
 
 	CBaseEntity();
 
@@ -321,11 +344,13 @@ public:
 //	virtual void	SetActivator( CBaseEntity *pActivator ) {}
 	virtual CBaseEntity *GetNextTarget( void );
 	
+#ifdef CLIENT_DLL
 	// fundamental callbacks
 	void (CBaseEntity ::*m_pfnThink)(void);
 	void (CBaseEntity ::*m_pfnTouch)( CBaseEntity *pOther );
 	void (CBaseEntity ::*m_pfnUse)( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	void (CBaseEntity ::*m_pfnBlocked)( CBaseEntity *pOther );
+#endif
 
 	virtual void Think( void ) { if (m_pfnThink) (this->*m_pfnThink)(); };
 	virtual void Touch( CBaseEntity *pOther ) { if (m_pfnTouch) (this->*m_pfnTouch)( pOther ); };
@@ -358,7 +383,11 @@ public:
 	void EXPORT SUB_StartFadeOut ( void );
 	void EXPORT SUB_FadeOut ( void );
 	void EXPORT SUB_CallUseToggle( void ) { this->Use( this, this, USE_TOGGLE, 0 ); }
+#ifdef CLIENT_DLL
 	int			ShouldToggle( USE_TYPE useType, BOOL currentState );
+#else
+	bool			ShouldToggle( USE_TYPE useType, bool currentState );
+#endif
 	void FireBullets( ULONG cShots, Vector vecSrc, Vector vecDirShooting, Vector vecSpread,
 		float flDistance, int iBulletType, int iTracerFreq = 4, int iDamage = 0,
 		entvars_t *pevAttacker = NULL, FireBulletsDrawMode fDraw = FBDM_DRAW );
@@ -507,6 +536,9 @@ public:
 	bool			HasCustomKeyvalue( const char *szKeyName );
 	void			*InitializeCustomKeyvalueWithDefault( const char *szKeyName, entvartype_s &type );
 
+	enum EGON_FIRESTATE { FIRE_OFF, FIRE_CHARGE };
+
+#ifdef CLIENT_DLL
 	//We use this variables to store each ammo count.
 	int ammo_9mm;
 	int ammo_357;
@@ -521,12 +553,12 @@ public:
 	float m_flReleaseThrow;
 	int m_chargeReady;
 	int m_fInAttack;
-
-	enum EGON_FIRESTATE { FIRE_OFF, FIRE_CHARGE };
 	int m_fireState;
+#endif
 
 #ifndef CLIENT_DLL
 private:
+	void *GetPlayerKeyValue( CBasePlayer *pPlayer, const char *szKeyName, entvartype_s &type );
 	void CreateUserData( void );
 	bool MandatoryKeyValue( KeyValueData *pkvd );
 #endif
@@ -628,6 +660,10 @@ inline void CBaseEntity::KeyValue( KeyValueData *pkvd )
 
 inline void *CBaseEntity::GetKeyValue( const char *szKeyName, entvartype_s &type )
 {
+#ifndef CLIENT_DLL
+	CBasePlayer *pPlayer = MyPlayerPointer();
+#endif
+
 	if ( FStrEq( szKeyName, "soundlist" ) )
 	{
 		type = VAR_STRING;
@@ -699,6 +735,11 @@ inline void *CBaseEntity::GetKeyValue( const char *szKeyName, entvartype_s &type
 		type = VAR_INTEGER;
 		return &m_iBottomColor;
 	}
+
+#ifndef CLIENT_DLL
+	if ( IsPlayer() && pPlayer )
+		return GetPlayerKeyValue( pPlayer, szKeyName, type );
+#endif
 
 	type = VAR_INVALID;
 	return NULL;

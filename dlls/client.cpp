@@ -1051,7 +1051,7 @@ int AddToFullPack( struct entity_state_s *state, int e, edict_t *ent, edict_t *h
 					return 0;
 
 				if ( recipient->HasVisiblePortals( true ) )
-					entity->m_uiPortalVisibilityGeneration[ENTINDEX( host )] = generation + 1;
+					entity->m_uiPortalVisibilityGeneration[ENTINDEX( host ) - 1] = generation + 1;
 			}
 			else
 			{
@@ -1059,7 +1059,7 @@ int AddToFullPack( struct entity_state_s *state, int e, edict_t *ent, edict_t *h
 
 				if ( !visible )
 				{
-					if ( entity->m_uiPortalVisibilityGeneration[ENTINDEX( host )] != generation )
+					if ( entity->m_uiPortalVisibilityGeneration[ENTINDEX( host ) - 1] != generation )
 						return 0;
 
 					visible = true;
