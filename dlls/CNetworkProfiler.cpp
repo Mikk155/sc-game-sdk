@@ -2,6 +2,7 @@
 #include "enginecallback.h"
 #include "FileSystem.h"
 #include "CNetworkProfiler.h"
+#include "server_support.h"
 #include <algorithm>
 #include <sstream>
 
@@ -127,7 +128,7 @@ void CNetworkProfiler::OutputToFile( const char *fileName, ReportMode_t mode, un
 
 	GenerateReport( output, mode, topN );
 
-	if ( (unsigned int) snprintf( path, sizeof( path ), "%s.txt", fileName ) >= sizeof( path ) )
+	if ( (unsigned int) UTIL_FormatString( path, sizeof( path ), "%s.txt", fileName ) >= sizeof( path ) )
 	{
 		ALERT( at_console, "CNetworkProfiler::Output: could not format filename!\n" );
 		return;
@@ -160,6 +161,7 @@ bool CNetworkProfiler::HandleCommand( const char *command ) const
 
 	if ( argc > 2 )
 	{
+		const char *fileName = CMD_ARGV( 1 );
 		const char *mode = CMD_ARGV( 2 );
 		ReportMode_t reportMode;
 
@@ -178,7 +180,7 @@ bool CNetworkProfiler::HandleCommand( const char *command ) const
 		if ( reportMode == REPORT_TOP_N && argc > 3 )
 			topN = (unsigned int) atoi( CMD_ARGV( 3 ) );
 
-		OutputToFile( CMD_ARGV( 1 ), reportMode, topN );
+		OutputToFile( fileName, reportMode, topN );
 		return true;
 	}
 
