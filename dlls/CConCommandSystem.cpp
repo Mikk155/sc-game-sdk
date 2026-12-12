@@ -137,9 +137,6 @@ CBasePlayer *CConCommandSystem::GetCurrentPlayer(void) const
 
 int CConCommandSystem::Execute(const CCommand &command, CBasePlayer *player, bool consoleCommand)
 {
-	if (command.ArgC() <= 0)
-		return 2;
-
 	const char *name = command.Arg(0);
 
 	if (!name || !*name)
