@@ -245,8 +245,13 @@ public:
 	                      const char *name, const char *parameters, bool warn ) const;
 #endif
 	virtual void	KeyValue( KeyValueData* pkvd);
+#ifdef CLIENT_DLL
+	void	*GetKeyValue( const char *szKeyName, entvartype_s &type );
+	void	OnKeyValueUpdate( const char *szKeyName );
+#else
 	virtual void	*GetKeyValue( const char *szKeyName, entvartype_s &type );
 	virtual void	OnKeyValueUpdate( const char *szKeyName );
+#endif
 
 	entvartype_s GetEntvar( const char *szKeyName, void **value, int &index );
 
@@ -919,7 +924,7 @@ public:
 	virtual void EXPORT DelayThink( void );
 	void EXPORT CallDelayThink( void ) { DelayThink(); }
 #else
-	void EXPORT DelayThink( void );
+	virtual void DelayThink( void ) { }
 #endif
 };
 

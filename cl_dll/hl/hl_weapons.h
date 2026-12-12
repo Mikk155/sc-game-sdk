@@ -262,10 +262,19 @@ typedef enum
 class CBasePhysicsObject : public CBaseAnimating
 {
 public:
+	virtual void	Spawn( void ) { }
+	virtual void	OnCreate( void ) { }
+	virtual void	WorldInit( void ) { }
 	virtual void	Materialize( void ) { }
 	virtual void	TouchedWorld( bool fFirstTouch ) { }
+	virtual void	Kill( void ) { }
 	virtual const char	*GetBounceSound( void ) { return NULL; }
+	virtual void	FallInit( void ) { }
 
+	float			m_flNextBounce;
+	int				m_iBounceCount;
+	bool			m_fTouchedWorld;
+	float			m_flWaterSpeed;
 	int				m_iBounceMaterial;
 };
 
