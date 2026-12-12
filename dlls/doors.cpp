@@ -398,24 +398,23 @@ bool CBaseDoor::CheckAttacker( CBaseEntity *attacker )
 
 bool CBaseDoor::CanInstantBreak( CBaseEntity *attacker, int weapon )
 {
-	if ( !attacker || !attacker->IsNetClient() )
+	if ( !attacker || !attacker->IsPlayer() )
 		return false;
 
 	CBasePlayer *player = static_cast<CBasePlayer *>( attacker );
-	CBasePlayerItem *active = player->m_pActiveItem;
 
-	if ( !active )
+	if ( !player->m_pClientActiveItem )
 		return false;
 
 	ItemInfo info = {};
 
-	active->GetItemInfo( &info );
+	player->m_pClientActiveItem->GetItemInfo( &info );
 
 	int weaponId = info.iId;
 
 	if ( weaponId == WEAPON_CROWBAR )
 	{
-		CCrowbar *crowbar = dynamic_cast<CCrowbar *>( active->GetWeaponPtr() );
+		CCrowbar *crowbar = dynamic_cast<CCrowbar *>( player->m_pClientActiveItem->GetWeaponPtr() );
 
 		// Door activation uses a separate ID for the electric crowbar
 		if ( crowbar && crowbar->m_fElectric )
@@ -531,7 +530,7 @@ int CBaseDoor::TakeDamage( entvars_t *inflictor, entvars_t *attacker, float dama
 
 	CBaseEntity *attackerEntity = CBaseEntity::Instance( attacker );
 
-	if ( attackerEntity && attackerEntity->IsPlayer() )
+	if ( attackerEntity && attackerEntity->IsMonster() )
 		damage *= attackerEntity->MyMonsterPointer()->m_flEffectDamage;
 
 	attackerEntity = CBaseEntity::Instance( attacker );
@@ -593,29 +592,9 @@ int CBaseDoor::TakeDamage( entvars_t *inflictor, entvars_t *attacker, float dama
 void CBaseDoor::TraceAttack( entvars_t *attacker, float damage, Vector direction, TraceResult *trace, int damageType )
 {
 	CBaseEntity *attackerEntity = m_fRepairable ? CBaseEntity::Instance( attacker ) : NULL;
-	bool repairing = false;
 
-	if ( attackerEntity && ( damageType & DMG_CLUB ) && attackerEntity->IsNetClient() )
-	{
-		CBasePlayer *player = dynamic_cast<CBasePlayer *>( attackerEntity );
-		CBasePlayerItem *active = player ? (CBasePlayerItem *) player->m_pActiveItem : NULL;
-
-		if ( active )
-		{
-			ItemInfo info = {};
-
-			active->GetItemInfo( &info );
-
-			if ( info.iId == WEAPON_PIPEWRENCH )
-			{
-				CWrench *wrench = dynamic_cast<CWrench *>( active->GetWeaponPtr() );
-
-				repairing = wrench && wrench->m_iChargeBonus > 0;
-			}
-		}
-	}
-
-	if ( repairing && CheckAttacker( attackerEntity ) )
+	if ( attackerEntity && ( damageType & DMG_CLUB ) && BreakableHasChargedWrench( attackerEntity )
+	     && CheckAttacker( attackerEntity ) )
 	{
 		if ( pev->max_health > pev->health )
 		{
@@ -1184,7 +1163,7 @@ void CBaseDoor::DoorTouch( CBaseEntity *pevToucher )
 		return;
 	}
 
-	bool canOpen = ( ( m_iOpenFlags & DOOR_OPEN_PUSHABLES ) && FClassnameIs( pevToucher->pev, "func_pushable" ) ) || ( !( m_iOpenFlags & DOOR_OPEN_NO_CLIENTS ) && pevToucher->IsNetClient() ) || ( ( m_iOpenFlags & DOOR_OPEN_OTHER_ENTITIES ) && !pevToucher->IsNetClient() && !FClassnameIs( pevToucher->pev, "func_pushable" ) );
+	bool canOpen = ( ( m_iOpenFlags & DOOR_OPEN_PUSHABLES ) && FClassnameIs( pevToucher->pev, "func_pushable" ) ) || ( !( m_iOpenFlags & DOOR_OPEN_NO_CLIENTS ) && pevToucher->IsPlayer() ) || ( ( m_iOpenFlags & DOOR_OPEN_OTHER_ENTITIES ) && !pevToucher->IsPlayer() && !FClassnameIs( pevToucher->pev, "func_pushable" ) );
 
 	// If door is somebody's target, then touching does nothing.
 	// You have to activate the owner (e.g. button).
@@ -1276,7 +1255,7 @@ int CBaseDoor::DoorActivate( )
 	else
 	{// door should open
 
-		if ( m_hActivator != NULL && m_hActivator->IsNetClient() )
+		if ( m_hActivator != NULL && m_hActivator->IsPlayer() )
 		{// give health if player opened the door (medikit)
 		// VARS( m_eoActivator )->health += m_bHealthValue;
 
