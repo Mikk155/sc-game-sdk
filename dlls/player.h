@@ -390,7 +390,8 @@ public:
 	int					m_bitsHUDDamage;		// Damage bits for the current fame. These get sent to 
 												// the hude via the DAMAGE message
 	bool				m_fInitHUD;				// True when deferred HUD restart msg needs to be sent
-	BOOL				m_fGameHUDInitialized;
+	bool				m_fGameHUDInitialized;
+	float				m_flHUDInitTime;
 	float				m_flNextTimeEndUpdate;
 	int					m_iTrain;				// Train control position
 	BOOL				m_fWeapon;				// Set this to FALSE to force a reset of the current weapon HUD info
@@ -650,6 +651,8 @@ public:
 	CEntityHandle<CTriggerCamera> m_hCamera;
 	bool                         m_bCameraMousePanelOpen;
 
+	void ResetHUD( void );
+	void InitHUD( bool reset, bool initGameRules );
 	void SetVModelPos( const Vector &position );
 	void ResetVModelPos( void );
 	void SendVModelPos( int mode, const Vector &position );

@@ -147,7 +147,6 @@ TYPEDESCRIPTION	CBasePlayer::m_playerSaveData[] =
 	DEFINE_FIELD( CBasePlayer, m_iFOV, FIELD_INTEGER ),
 	
 	//DEFINE_FIELD( CBasePlayer, m_fDeadTime, FIELD_FLOAT ), // only used in multiplayer games
-	//DEFINE_FIELD( CBasePlayer, m_fGameHUDInitialized, FIELD_INTEGER ), // only used in multiplayer games
 	//DEFINE_FIELD( CBasePlayer, m_flStopExtraSoundTime, FIELD_TIME ),
 	//DEFINE_FIELD( CBasePlayer, m_fKnownItem, FIELD_INTEGER ), // reset to zero on load
 	//DEFINE_FIELD( CBasePlayer, m_iPlayerSound, FIELD_INTEGER ),	// Don't restore, set in Precache()
@@ -5074,6 +5073,31 @@ void CBasePlayer::SendNoCurrentWeapon( void )
 	SendCurrentWeapon( 0, WEAPON_NONE_SELECTED, 0, 0 );
 }
 
+void CBasePlayer::ResetHUD( void )
+{
+	MESSAGE_BEGIN( MSG_ONE, gmsgResetHUD, NULL, pev );
+		WRITE_BYTE( 0 );
+	MESSAGE_END();
+
+	m_iClientHideHUD = -1;
+	m_iClientBattery = -1;
+	m_iClientFOV = -1;
+}
+
+void CBasePlayer::InitHUD( bool reset, bool initGameRules )
+{
+	if ( reset )
+		ResetHUD();
+
+	MESSAGE_BEGIN( MSG_ONE, gmsgInitHUD, NULL, pev );
+	MESSAGE_END();
+
+	if ( initGameRules )
+		g_pGameRules->InitHUD( this );
+
+	m_flHUDInitTime = gpGlobals->time;
+}
+
 void CBasePlayer::OpenVGUIMenu( int iMenu )
 {
 	MESSAGE_BEGIN( MSG_ONE, gmsgVGUIMenu, NULL, pev );
@@ -5453,29 +5477,18 @@ void CBasePlayer :: UpdateClientData( void )
 {
 	bool initializeExtras = m_fInitHUD != FALSE;
 
-	if (m_fInitHUD)
+	if ( m_fInitHUD )
 	{
-		m_fInitHUD = FALSE;
+		m_fInitHUD = false;
 		gInitHUD = FALSE;
-		
-		MESSAGE_BEGIN( MSG_ONE, gmsgResetHUD, NULL, pev );
-			WRITE_BYTE( 0 );
-		MESSAGE_END();
-
-		m_iClientHideHUD = -1;
-		m_iClientBattery = -1;
-		m_iClientFOV = -1;
+		m_flHUDInitTime = 0;
+		ResetHUD();
 
 		if ( !m_fGameHUDInitialized )
 		{
-			MESSAGE_BEGIN( MSG_ONE, gmsgInitHUD, NULL, pev );
-			MESSAGE_END();
+			InitHUD( false, true );
+			m_fGameHUDInitialized = true;
 
-			g_pGameRules->InitHUD( this );
-			m_fGameHUDInitialized = TRUE;
-			
-			m_iObserverLastMode = OBS_ROAMING;
-			
 			if ( g_pGameRules->IsMultiplayer() )
 			{
 				FireTargets( "game_playerjoin", this, this, USE_TOGGLE, 0 );
@@ -5486,9 +5499,9 @@ void CBasePlayer :: UpdateClientData( void )
 
 		while ( ( fog = UTIL_FindEntityByClassname( fog, "env_fog" ) ) != NULL )
 		{
-			CEnvFog *envFog = (CEnvFog *) fog;
+			CEnvFog *envFog = dynamic_cast<CEnvFog *>( fog );
 
-			if ( envFog->IsActive() )
+			if ( envFog && envFog->IsActive() )
 				envFog->UpdatePlayer( this );
 		}
 
