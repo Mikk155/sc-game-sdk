@@ -2028,9 +2028,10 @@ int	InconsistentFile( const edict_t *player, const char *filename, char *disconn
 	if ( !stricmp( filename, "cl_dlls/client.dll" ) )
 	{
 		if ( player )
-			ALERT( at_console, "Dropped %s: Incorrect game version.\n", STRING( player->v.netname ) );
+			UTIL_LogPrintf( "Dropped %s: Incorrect game version.\n", GETPLAYERAUTHID( (edict_t *)player ) );
 
-		return sprintf( disconnect_message, "Server is running a different game version (%s) than you.\n", SVEN_GAME_VERSION_STRING );
+		sprintf( disconnect_message, "Server is running a different game version (%s) than you.\n", SVEN_GAME_VERSION_STRING );
+		return 1;
 	}
 
 	// Server doesn't care?
@@ -2038,7 +2039,7 @@ int	InconsistentFile( const edict_t *player, const char *filename, char *disconn
 		return 0;
 
 	// Default behavior is to kick the player
-	sprintf( disconnect_message, "Server is enforcing file consistency for %s\n", filename );
+	sprintf( disconnect_message, "Server is enforcing file consistency for \"%s\".\n", filename );
 
 	// Kick now with specified disconnect message.
 	return 1;
