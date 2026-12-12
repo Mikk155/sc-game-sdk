@@ -269,7 +269,7 @@ public:
 		void OnCreate( void );
 		void OnDestroy( void );
 		void ResetEffects( void );
-		void Precache( void );
+		void Precache( void ) { CBaseEntity::Precache(); }
 		bool AreBaseReviveConditionsMet( void );
 		virtual bool IsRevivable( void );
 		virtual void BeginRevive( float flTimeUntilRevive );

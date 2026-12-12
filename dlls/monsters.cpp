@@ -3167,11 +3167,6 @@ void CBaseMonster::ApplyEffects( void )
 	player->UpdatePlayerSpeed();
 }
 
-void CBaseMonster::Precache( void )
-{
-	CBaseEntity::Precache();
-}
-
 bool CBaseMonster::AreBaseReviveConditionsMet( void )
 {
 	return !m_fIsNotRevivable && !IsAlive() && m_pfnThink != NULL;

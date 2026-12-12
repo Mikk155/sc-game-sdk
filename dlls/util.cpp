@@ -1104,11 +1104,6 @@ int UTIL_MonstersInSphere( CBaseEntity **pList, int listMax, const Vector &cente
 }
 
 
-CBaseEntity *UTIL_FindEntityInSphere( CBaseEntity *pStartEntity, const Vector &vecCenter, float flRadius )
-{
-	return UTIL_FindEntityInSphere( pStartEntity, vecCenter, flRadius, NULL, NULL );
-}
-
 CBaseEntity *UTIL_FindEntityInSphere( CBaseEntity *start, const Vector &center, float radius,
 	const char *value, const char *key )
 {
