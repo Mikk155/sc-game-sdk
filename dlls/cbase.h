@@ -54,10 +54,10 @@ CBaseEntity
 
 // C functions for external declarations that call the appropriate C++ methods
 
-#if defined(__linux__) && !defined(CLIENT_DLL)
-#define EXPORT
-#else
+#ifdef CLIENT_DLL
 #define EXPORT DLLEXPORT
+#else
+#define EXPORT
 #endif
 
 extern "C" DLLEXPORT int GetEntityAPI( DLL_FUNCTIONS *pFunctionTable, int interfaceVersion );
