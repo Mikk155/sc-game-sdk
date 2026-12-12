@@ -551,11 +551,6 @@ SERVER_CRYPTOPP_OBJS = \
 ALL_SERVER_OBJS=$(HLDLL_OBJS) $(HLWPN_OBJS) $(PM_OBJS) $(GAME_SHARED_OBJS) $(ANGELSCRIPT_OBJS) $(SVEN_SCRIPT_RUNTIME_LIB) $(SERVER_CRYPTOPP_OBJS)
 SERVER_LINK_FLAGS=$(LDFLAGS) $(SHLIBLDFLAGS) -Wl,--no-undefined -Wl,-rpath,'$$ORIGIN' $(CPP_LIB)
 
-ifeq ($(OS),Linux)
-CFLAGS += -fvisibility=hidden
-SERVER_LINK_FLAGS += -Wl,--exclude-libs,libstdc++.a:libgcc.a:libgcc_eh.a
-endif
-
 all: server.$(SHLIBEXT)
 
 server.$(SHLIBEXT): $(ALL_SERVER_OBJS)
