@@ -6,7 +6,6 @@
 #include "weapons.h"
 #include "CClassicMode.h"
 #include "CCommand.h"
-#include "CConCommand.h"
 #include "CServer.h"
 #include "CASLog.h"
 #include "../external/angelscript/sdk/add_on/scriptarray/scriptarray.h"
@@ -403,5 +402,3 @@ void toggle_classic_mode_Callback( const CCommand &command )
 {
 	CClassicMode::GetInstance()->Toggle();
 }
-
-CConCommand toggle_classic_mode( "toggle_classic_mode", toggle_classic_mode_Callback, ConCommandFlag::AdminOnly, "Toggles Classic Mode" );

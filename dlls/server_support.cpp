@@ -7,7 +7,6 @@
 #include "entvars_types.h"
 #include "RGBA.h"
 #include "CCommand.h"
-#include "CConCommand.h"
 #include <errno.h>
 #include <stdarg.h>
 
@@ -355,8 +354,6 @@ void string_memusage_Callback( const CCommand &command )
 {
 	g_StringPool.DebugPrint();
 }
-
-CConCommand string_memusage( "string_memusage", string_memusage_Callback, ConCommandFlag::AdminOnly, "Outputs the game's string pool memory usage to the console" );
 
 void Message_Begin_Intercept( int msg_dest, int msg_type, const float *origin, edict_t *entity )
 {

@@ -11,6 +11,8 @@
 #include "ConCommandDefs.h"
 #include "ConCommandUtils.h"
 
+extern CCVar log_commands;
+
 enum
 {
 	COMMAND_SYSTEM_STOPPED,
@@ -41,9 +43,6 @@ void log_commands_Callback(CCVar &variable, const CString &oldValue, float oldFl
 	ALERT(at_console, "Command logging now %s\n", (int)variable.m_flValue ? "enabled" : "disabled");
 }
 
-CCVar log_commands("log_commands", CCVarArguments{ConCommandFlag::AdminOnly,
-                                                  "If set, every command is logged", "0", {log_commands_Callback}, false});
-
 void find_Callback(const CCommand &command)
 {
 	CBasePlayer *player = CConCommandSystem::GetInstance()->GetCurrentPlayer();
@@ -53,8 +52,6 @@ void find_Callback(const CCommand &command)
 	else
 		g_engfuncs.pfnClientPrintf(player->edict(), print_console, "find usage: find <substring>\n");
 }
-
-CClientCommand g_find("find", find_Callback, ConCommandFlag::None, "Find commands using a given substring");
 
 CConCommandSystem::CConCommandSystem() : m_iState(COMMAND_SYSTEM_STOPPED), m_pUnhandledCommandHandler(NULL)
 {
