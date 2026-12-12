@@ -13,6 +13,7 @@
 *
 ****/
 #include "extdll.h"
+#include "SvenVersion.h"
 #include "CASLog.h"
 #include "CASServerManager.h"
 #include "CConCommandSystem.h"
@@ -28,6 +29,20 @@
 #include "eiface.h"
 #include "util.h"
 #include "game.h"
+
+cvar_t gamename = { "gamename", "Sven Co-op", FCVAR_SERVER | FCVAR_UNLOGGED };
+cvar_t gameversion = { "gameversion", SVEN_GAME_VERSION_STRING, FCVAR_SERVER | FCVAR_UNLOGGED };
+cvar_t gameversionnum = { "gameversionnum", SVEN_GAME_VERSION_STRING, FCVAR_SERVER | FCVAR_UNLOGGED };
+cvar_t gamebuild = { "gamebuild", SVEN_BUILD_NUMBER_STRING, FCVAR_SERVER | FCVAR_UNLOGGED };
+
+cvar_t mp_notimelimit = { "mp_notimelimit", "0.0", FCVAR_SERVER };
+cvar_t sv_lagcompensation = { "sv_lagcompensation", "5.0", FCVAR_PROTECTED };
+cvar_t sv_log_player_frequency = { "sv_log_player_frequency", "30.0", FCVAR_PROTECTED };
+cvar_t sv_log_client_commands = { "sv_log_client_commands", "0.0", FCVAR_PROTECTED };
+cvar_t showtriggers = { "showtriggers", "0", FCVAR_PROTECTED | FCVAR_UNLOGGED };
+cvar_t g_pathfinding = { "g_pathfinding", "1", FCVAR_PROTECTED | FCVAR_UNLOGGED };
+cvar_t g_runai = { "g_runai", "1", FCVAR_PROTECTED | FCVAR_UNLOGGED };
+cvar_t g_ai_drawpath = { "g_ai_drawpath", "0", FCVAR_PROTECTED | FCVAR_UNLOGGED };
 
 cvar_t	displaysoundlist = {"displaysoundlist","0"};
 
@@ -367,72 +382,18 @@ cvar_t sk_player_leg = {"sk_player_leg", "1", FCVAR_PROTECTED};
 
 // END Cvars for Skill Level settings
 
-// Register your console variables here
-// This gets called one time when the game is initialied
 void GameDLLInit( void )
 {
-	// Register cvars here:
+	CVAR_REGISTER( &gamename );
+	CVAR_REGISTER( &gameversion );
+	CVAR_REGISTER( &gameversionnum );
+	CVAR_REGISTER( &gamebuild );
 
 	g_psv_gravity = CVAR_GET_POINTER( "sv_gravity" );
 	g_psv_aim = CVAR_GET_POINTER( "sv_aim" );
 	g_footsteps = CVAR_GET_POINTER( "mp_footsteps" );
 
-	CVAR_REGISTER (&displaysoundlist);
-	CVAR_REGISTER( &mp_weaponfadedelay );
-	CVAR_REGISTER( &mp_classic_mode );
-	CVAR_REGISTER( &weaponmode_eagle );
-	CVAR_REGISTER( &weaponmode_displacer );
-	CVAR_REGISTER( &weaponmode_shotgun );
-	CVAR_REGISTER( &weaponmode_9mmhandgun );
-	CVAR_REGISTER( &weaponmode_mp5 );
-	CVAR_REGISTER( &weaponmode_crossbow );
-	CVAR_REGISTER( &weaponmode_rpg );
-	CVAR_REGISTER( &mp_disablegaussjump );
-	CVAR_REGISTER( &mp_banana );
-	CVAR_REGISTER( &mp_dropweapons );
-	CVAR_REGISTER( &mp_modelselection );
-	CVAR_REGISTER( &mp_allowmonsterinfo );
-	CVAR_REGISTER( &mp_allowplayerinfo );
-	CVAR_REGISTER( &mp_timelimit_empty );
-	CVAR_REGISTER( &timeleft_empty );
-	CVAR_REGISTER( &mp_nomedkit );
-	CVAR_REGISTER( &mp_disable_pcbalancing );
-	CVAR_REGISTER( &mp_disable_medkit_points );
-	CVAR_REGISTER( &mp_pcbalancing_factorlist );
-	CVAR_REGISTER( &sv_notransition );
-	CVAR_REGISTER( &mp_barnacle_paralyze );
-	CVAR_REGISTER( &mp_disable_autoclimb );
-	CVAR_REGISTER( &mp_disable_player_rappel );
-	CVAR_REGISTER( &mp_grapple_mode );
-	CVAR_REGISTER( &mp_no_akimbo_uzis );
-	CVAR_REGISTER( &mp_noblastgibs );
 	CVAR_REGISTER( &mp_telefrag );
-	CVAR_REGISTER( &mp_item_respawndelay );
-	CVAR_REGISTER( &mp_startoffset );
-	CVAR_REGISTER( &mp_respawndelay );
-	CVAR_REGISTER( &mp_suitpower );
-	CVAR_REGISTER( &mp_weapon_droprules );
-	CVAR_REGISTER( &mp_ammo_droprules );
-	CVAR_REGISTER( &mp_monsterpoints );
-
-	CVAR_REGISTER( &mp_nextmap );
-	CVAR_REGISTER( &mp_nextmap_ignore_mapcfg );
-	CVAR_REGISTER( &mp_nextmap_parted_mapcfg_limit );
-	CVAR_REGISTER( &mp_nextmap_cycle );
-	CVAR_REGISTER( &mp_nextmap_cycle_minp );
-	CVAR_REGISTER( &mp_nextmap_cycle_maxp );
-	CVAR_REGISTER( &mp_nextmap_cycle_cmds );
-	CVAR_REGISTER( &mp_nextmap_cycle_rules );
-
-	CVAR_REGISTER( &mp_survival_mode );
-	CVAR_REGISTER( &mp_survival_supported );
-	CVAR_REGISTER( &mp_survival_minplayers );
-	CVAR_REGISTER( &mp_survival_voteallow );
-	CVAR_REGISTER( &mp_survival_retries );
-	CVAR_REGISTER( &mp_survival_nextmap );
-	CVAR_REGISTER( &mp_survival_starton );
-	CVAR_REGISTER( &mp_survival_startdelay );
-
 	CVAR_REGISTER( &mp_voteallow );
 	CVAR_REGISTER( &mp_votetimebetween );
 	CVAR_REGISTER( &mp_votetimecheck );
@@ -442,60 +403,124 @@ void GameDLLInit( void )
 	CVAR_REGISTER( &mp_votekickrequired );
 	CVAR_REGISTER( &mp_voteclassicmoderequired );
 	CVAR_REGISTER( &mp_votesurvivalmoderequired );
-	CVAR_REGISTER( &mapvotecfgfile );
-	CVAR_REGISTER( &mp_votekill_respawndelay );
-	CVAR_REGISTER( &mp_playervotedelay );
 	CVAR_REGISTER( &mp_bantime );
-	CVAR_REGISTER( &mp_playerinactive );
-	CVAR_REGISTER( &mp_kickbantime );
+	CVAR_REGISTER( &mp_notimelimit );
 
-	CVAR_REGISTER( &mp_observer_mode );
-	CVAR_REGISTER( &mp_observer_cyclic );
-
-	CVAR_REGISTER( &mp_multiplespawn );
-	CVAR_REGISTER( &mp_hevsuit_voice );
-
-	CVAR_REGISTER( &mp_weapon_respawndelay );
-	CVAR_REGISTER( &mp_ammo_respawndelay );
-	CVAR_REGISTER( &allow_spectators );
-	CVAR_REGISTER(&plugin_list_file);
-	CVAR_REGISTER(&as_log_level);
-	CVAR_REGISTER(&as_script_log_max);
-	CVAR_REGISTER(&as_file_size_quota);
-	CVAR_REGISTER(&as_compiler_treat_warnings_as_errors);
-
+	CVAR_REGISTER( &displaysoundlist );
+	CVAR_REGISTER( &mapvotecfgfile );
 	CVAR_REGISTER( &skillcfgfile );
 	CVAR_REGISTER( &adminsfile );
 	CVAR_REGISTER( &adminsicon );
 
-	CVAR_REGISTER (&teamplay);
-	CVAR_REGISTER (&fraglimit);
-	CVAR_REGISTER (&timelimit);
+	CVAR_REGISTER( &teamplay );
+	CVAR_REGISTER( &fraglimit );
+	CVAR_REGISTER( &timelimit );
+	CVAR_REGISTER( &mp_timelimit_empty );
+	CVAR_REGISTER( &fragsleft );
+	CVAR_REGISTER( &timeleft );
+	CVAR_REGISTER( &timeleft_empty );
+	CVAR_REGISTER( &friendlyfire );
+	CVAR_REGISTER( &falldamage );
+	CVAR_REGISTER( &weaponstay );
+	CVAR_REGISTER( &forcerespawn );
+	CVAR_REGISTER( &flashlight );
+	CVAR_REGISTER( &mp_suitpower );
+	CVAR_REGISTER( &aimcrosshair );
+	CVAR_REGISTER( &decalfrequency );
+	CVAR_REGISTER( &teamlist );
+	CVAR_REGISTER( &teamoverride );
+	CVAR_REGISTER( &defaultteam );
+	CVAR_REGISTER( &allowmonsters );
 
-	CVAR_REGISTER (&fragsleft);
-	CVAR_REGISTER (&timeleft);
+	CVAR_REGISTER( &mp_barnacle_paralyze );
+	CVAR_REGISTER( &mp_weaponfadedelay );
+	CVAR_REGISTER( &mp_modelselection );
+	CVAR_REGISTER( &mp_allowmonsterinfo );
+	CVAR_REGISTER( &mp_allowplayerinfo );
+	CVAR_REGISTER( &sv_notransition );
+	CVAR_REGISTER( &allow_spectators );
+	CVAR_REGISTER( &mp_startoffset );
+	CVAR_REGISTER( &sv_lagcompensation );
+	CVAR_REGISTER( &mp_banana );
+	CVAR_REGISTER( &mp_votekill_respawndelay );
+	CVAR_REGISTER( &mp_playervotedelay );
+	CVAR_REGISTER( &mp_playerinactive );
+	CVAR_REGISTER( &mp_kickbantime );
 
-	CVAR_REGISTER (&friendlyfire);
-	CVAR_REGISTER (&npckilling);
-	CVAR_REGISTER( &npc_dropweapons );
-	CVAR_REGISTER( &sv_ai_enemy_detection_mode );
-	CVAR_REGISTER( &sv_report_unknown_entities );
+	CVAR_REGISTER( &sv_log_player_frequency );
+	CVAR_REGISTER( &sv_log_client_commands );
 	CVAR_REGISTER( &sv_log_monster_damage );
 	CVAR_REGISTER( &sv_log_monster_monster_kills );
 	CVAR_REGISTER( &sv_log_monster_deaths );
 	CVAR_REGISTER( &sv_log_player_deaths );
-	CVAR_REGISTER (&falldamage);
-	CVAR_REGISTER (&weaponstay);
-	CVAR_REGISTER (&forcerespawn);
-	CVAR_REGISTER (&flashlight);
-	CVAR_REGISTER (&aimcrosshair);
-	CVAR_REGISTER (&decalfrequency);
-	CVAR_REGISTER (&teamlist);
-	CVAR_REGISTER (&teamoverride);
-	CVAR_REGISTER (&defaultteam);
-	CVAR_REGISTER (&allowmonsters);
 
-	CVAR_REGISTER (&mp_chattime);
+	CVAR_REGISTER( &npckilling );
+	CVAR_REGISTER( &mp_disablegaussjump );
+	CVAR_REGISTER( &mp_monsterpoints );
+	CVAR_REGISTER( &mp_nextmap );
+	CVAR_REGISTER( &mp_nextmap_ignore_mapcfg );
+	CVAR_REGISTER( &mp_nextmap_parted_mapcfg_limit );
+	CVAR_REGISTER( &mp_nextmap_cycle );
+	CVAR_REGISTER( &mp_nextmap_cycle_minp );
+	CVAR_REGISTER( &mp_nextmap_cycle_maxp );
+	CVAR_REGISTER( &mp_nextmap_cycle_cmds );
+	CVAR_REGISTER( &mp_nextmap_cycle_rules );
+
+	CVAR_REGISTER( &mp_nomedkit );
+	CVAR_REGISTER( &weaponmode_9mmhandgun );
+	CVAR_REGISTER( &weaponmode_eagle );
+	CVAR_REGISTER( &weaponmode_shotgun );
+	CVAR_REGISTER( &weaponmode_mp5 );
+	CVAR_REGISTER( &weaponmode_crossbow );
+	CVAR_REGISTER( &weaponmode_rpg );
+	CVAR_REGISTER( &weaponmode_displacer );
+	CVAR_REGISTER( &mp_hevsuit_voice );
+	CVAR_REGISTER( &mp_dropweapons );
+	CVAR_REGISTER( &npc_dropweapons );
+	CVAR_REGISTER( &mp_noblastgibs );
+	CVAR_REGISTER( &mp_respawndelay );
+	CVAR_REGISTER( &mp_multiplespawn );
+
+	CVAR_REGISTER( &mp_no_akimbo_uzis );
+	CVAR_REGISTER( &mp_grapple_mode );
+	CVAR_REGISTER( &mp_disable_player_rappel );
+	CVAR_REGISTER( &mp_disable_autoclimb );
+	CVAR_REGISTER( &mp_disable_pcbalancing );
+	CVAR_REGISTER( &mp_disable_medkit_points );
+	CVAR_REGISTER( &mp_pcbalancing_factorlist );
+	CVAR_REGISTER( &mp_chattime );
+
+	CVAR_REGISTER( &showtriggers );
+	CVAR_REGISTER( &sv_disable_online_api );
+	CVAR_REGISTER( &g_pathfinding );
+	CVAR_REGISTER( &g_runai );
+	CVAR_REGISTER( &g_ai_drawpath );
+	CVAR_REGISTER( &sv_ai_enemy_detection_mode );
+	CVAR_REGISTER( &sv_report_unknown_entities );
+
+	CVAR_REGISTER( &plugin_list_file );
+	CVAR_REGISTER( &as_log_level );
+	CVAR_REGISTER( &as_script_log_max );
+	CVAR_REGISTER( &as_file_size_quota );
+	CVAR_REGISTER( &as_compiler_treat_warnings_as_errors );
+
+	CVAR_REGISTER( &mp_weapon_respawndelay );
+	CVAR_REGISTER( &mp_ammo_respawndelay );
+	CVAR_REGISTER( &mp_item_respawndelay );
+	CVAR_REGISTER( &mp_weapon_droprules );
+	CVAR_REGISTER( &mp_ammo_droprules );
+	CVAR_REGISTER( &mp_observer_mode );
+	CVAR_REGISTER( &mp_observer_cyclic );
+
+	CVAR_REGISTER( &mp_classic_mode );
+	CVAR_REGISTER( &mp_survival_mode );
+	CVAR_REGISTER( &mp_survival_supported );
+	CVAR_REGISTER( &mp_survival_minplayers );
+	CVAR_REGISTER( &mp_survival_voteallow );
+	CVAR_REGISTER( &mp_survival_retries );
+	CVAR_REGISTER( &mp_survival_nextmap );
+	CVAR_REGISTER( &mp_survival_starton );
+	CVAR_REGISTER( &mp_survival_startdelay );
 
 // REGISTER CVARS FOR SKILL LEVEL STUFF
 	// Agrunt
@@ -752,14 +777,7 @@ void GameDLLInit( void )
 	CVAR_REGISTER ( &sk_stukabat_dmg_bite);
 // END REGISTER CVARS FOR SKILL LEVEL STUFF
 
-	SERVER_COMMAND( "exec skill.cfg\n" );
-
 	LinkUserMessages();
-
-	if ( !CVAR_GET_POINTER( "sv_disable_online_api" ) )
-		CVAR_REGISTER( &sv_disable_online_api );
-
-	CServer::GetInstance();
 	CConCommandSystem::GetInstance()->Initialize();
 	CASServerManager::GetInstance()->Startup();
 }
