@@ -1691,7 +1691,7 @@ void UpdateClientData( const edict_t *ent, int sendweapons, struct clientdata_s 
 		CBasePlayerItem *item = pl ? (CBasePlayerItem *)pl->m_pActiveItem : NULL;
 
 		if ( item )
-			cd->iuser3 = ( (CBasePlayerWeapon *)item )->m_iBody;
+			cd->iuser3 = item->m_iBody;
 	}
 	else
 	{
