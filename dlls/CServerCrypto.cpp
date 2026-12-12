@@ -35,12 +35,17 @@ bool CServerCrypto::Digest( unsigned char output[SERVER_CRYPTO_DIGEST_SIZE], con
 	return true;
 }
 
+void servercryptdata_t::Clear()
+{
+	delete[] iv;
+	delete[] encryptedData;
+	delete[] encryptedDigest;
+	memset( this, 0, sizeof( *this ) );
+}
+
 bool CServerCrypto::ClearCryptData( servercryptdata_t &data )
 {
-	delete[] data.iv;
-	delete[] data.encryptedData;
-	delete[] data.encryptedDigest;
-	memset( &data, 0, sizeof( data ) );
+	data.Clear();
 	return true;
 }
 

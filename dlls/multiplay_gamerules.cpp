@@ -939,7 +939,7 @@ void CHalfLifeMultiplay :: InitHUD( CBasePlayer *pl )
 	pl->InitVote();
 
 	MESSAGE_BEGIN( MSG_ONE, gmsgTimeEnd, NULL, pl->edict() );
-		WRITE_LONG( (int) ( CVAR_GET_FLOAT( "mp_timelimit" ) * 60.0f - gpGlobals->time ) );
+		WRITE_LONG( (int) ( timelimit.value * 60.0f - gpGlobals->time ) );
 	MESSAGE_END();
 
 	pl->m_flNextVoteTime = 0;
@@ -958,6 +958,27 @@ void CHalfLifeMultiplay :: InitHUD( CBasePlayer *pl )
 
 	MESSAGE_BEGIN( MSG_ONE, gmsgNextMap, NULL, pl->edict() );
 		WRITE_STRING( CVAR_GET_STRING( "mp_nextmap_cycle" ) );
+	MESSAGE_END();
+
+	const char *teamNames[] = { "", "Blue", "Red", "Yellow", "Green" };
+	const int teamColors[][3] =
+	{
+		{ 101, 128, 152 },
+		{ 31, 95, 255 },
+		{ 255, 31, 31 },
+		{ 255, 255, 95 },
+		{ 31, 255, 95 }
+	};
+
+	MESSAGE_BEGIN( MSG_ONE, gmsgTeamNames, NULL, pl->edict() );
+		WRITE_BYTE( ARRAYSIZE( teamNames ) );
+		for ( int i = 0; i < ARRAYSIZE( teamNames ); i++ )
+		{
+			WRITE_STRING( teamNames[i] );
+			WRITE_COORD( teamColors[i][0] );
+			WRITE_COORD( teamColors[i][1] );
+			WRITE_COORD( teamColors[i][2] );
+		}
 	MESSAGE_END();
 
 	if ( g_fGameOver )
@@ -1462,7 +1483,7 @@ bool CHalfLifeMultiplay::CanHavePlayerItem( CBasePlayer *pPlayer, CBasePlayerIte
 		!( pItem->pev->spawnflags & SF_CREATEDWEAPON ) &&
 		!( pItem->iFlags() & ITEM_FLAG_LIMITINWORLD ) )
 		{
-			CBasePlayerItem *it = pPlayer->FindItem( STRING( pItem->pev->classname ) );
+			CBasePlayerItem *it = pPlayer->HasNamedPlayerItem( STRING( pItem->pev->classname ) );
 
 		if ( it && !it->CanHaveDuplicates() )
 			return false;

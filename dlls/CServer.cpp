@@ -29,14 +29,11 @@ enum
 
 struct ServerPlayerData
 {
-	servercryptdata_t  extras;
 	unsigned char      key[SERVER_CRYPTO_DIGEST_SIZE];
 	int                serial;
 	int                userId;
-	float              nextRefresh;
 	bool               used;
 	bool               keyReady;
-	bool               dirty;
 };
 
 struct ServerPlayerQuery
@@ -82,9 +79,6 @@ CServerState::CServerState() : playerCount( 0 ), reservedSlots( 0 ), queries( NU
 	memset( players, 0, sizeof( players ) );
 	ipAddress[0] = 0;
 
-	for ( unsigned int i = 0; i < SERVER_PLAYER_SLOTS; i++ )
-		ResetPlayer( i );
-
 	if ( !local.Load() )
 		ALERT( at_error, "CServer: Unable to load the embedded player extras list.\n" );
 
@@ -106,9 +100,6 @@ CServerState::~CServerState()
 		queries = query->next;
 		delete query;
 	}
-
-	for ( unsigned int i = 1; i < SERVER_PLAYER_SLOTS; i++ )
-		crypto.ClearCryptData( players[i].extras );
 
 	if ( curlReady )
 		CPlayerDatabase::Shutdown();
@@ -148,6 +139,9 @@ bool CServerState::BindPlayer( unsigned int slot, CBasePlayer *player, bool join
 
 		ServerPlayerData &state = players[slot];
 
+		player->m_bPlayerExtrasDirty = false;
+		player->m_flNextPlayerExtrasRefresh = -1.0f;
+		player->m_EncryptedExtras.Clear();
 		memset( &player->m_Extras, 0, sizeof( player->m_Extras ) );
 		player->m_Extras.iLevel = EXTRAS_INIT;
 		player->m_Extras.flLastQuery = -1.0f;
@@ -164,9 +158,7 @@ void CServerState::ResetPlayer( unsigned int slot )
 {
 	ServerPlayerData &state = players[slot];
 
-	crypto.ClearCryptData( state.extras );
 	memset( &state, 0, sizeof( state ) );
-	state.nextRefresh = -1.0f;
 }
 
 void CServerState::CreatePlayerKey( unsigned int slot )
@@ -198,11 +190,12 @@ void CServerState::CreatePlayerKey( unsigned int slot )
 
 void CServerState::SendExtras( unsigned int source, unsigned int recipient )
 {
+	CBasePlayer *player = Player( source );
 	CBasePlayer *target = Player( recipient );
 	const ServerPlayerData &sender = players[source];
 	const ServerPlayerData &receiver = players[recipient];
 
-	if ( !target || !sender.extras.encryptedData )
+	if ( !player || !target || !player->m_EncryptedExtras.encryptedData )
 		return;
 
 	if ( !receiver.keyReady )
@@ -213,12 +206,12 @@ void CServerState::SendExtras( unsigned int source, unsigned int recipient )
 
 	servercryptdata_t data = { 0 };
 
-	if ( source != recipient && !crypto.Recrypt( sender.extras, sender.key, sizeof( sender.key ),
+	if ( source != recipient && !crypto.Recrypt( player->m_EncryptedExtras, sender.key, sizeof( sender.key ),
 	                                            data, receiver.key, sizeof( receiver.key ) ) )
 		return;
 
 	MESSAGE_BEGIN( MSG_ONE, gmsgClExtrasInfo, NULL, target->edict() );
-		crypto.WriteCryptData( source == recipient ? sender.extras : data );
+		crypto.WriteCryptData( source == recipient ? player->m_EncryptedExtras : data );
 	MESSAGE_END();
 
 	crypto.ClearCryptData( data );
@@ -236,9 +229,10 @@ void CServerState::ApplyExtras( unsigned int slot, const extrasinfo_s &info )
 
 	ServerPlayerData &state = players[slot];
 
+	player->m_EncryptedExtras.Clear();
 	player->m_Extras = info;
-	state.nextRefresh = gpGlobals->time + RANDOM_FLOAT( EXTRAS_REFRESH_MIN_TIME, EXTRAS_REFRESH_MAX_TIME );
-	state.dirty = true;
+	player->m_flNextPlayerExtrasRefresh = gpGlobals->time + RANDOM_FLOAT( EXTRAS_REFRESH_MIN_TIME, EXTRAS_REFRESH_MAX_TIME );
+	player->m_bPlayerExtrasDirty = true;
 
 	char plain[220];
 
@@ -250,7 +244,7 @@ void CServerState::ApplyExtras( unsigned int slot, const extrasinfo_s &info )
 		UTIL_FormatString( plain, sizeof( plain ), "%u\n%s\n\"%s\"\n\"%s\"\n%d", slot, info.szAuthId,
 		                   info.szName[0] ? info.szName : "Player", info.szDescription[0] ? info.szDescription : "-", info.iLevel );
 
-		crypto.Encrypt( state.extras, (const unsigned char *) plain, (unsigned int) strlen( plain ),
+		crypto.Encrypt( player->m_EncryptedExtras, (const unsigned char *) plain, (unsigned int) strlen( plain ),
 		                state.key, sizeof( state.key ) );
 	}
 
@@ -387,7 +381,10 @@ void CServer::ClientDisconnected( CBasePlayer *player )
 	unsigned int slot = player->entindex();
 
 	if ( slot && slot < SERVER_PLAYER_SLOTS )
+	{
+		player->m_EncryptedExtras.Clear();
 		m_pState->ResetPlayer( slot );
+	}
 
 	if ( m_pState->playerCount )
 		m_pState->playerCount--;
@@ -402,7 +399,6 @@ int CServer::UpdatePlayerExtras( CBasePlayer *player, bool force )
 	if ( !m_pState->BindPlayer( slot, player ) )
 		return EXTRAS_INIT;
 
-	ServerPlayerData &state = m_pState->players[slot];
 	extrasinfo_s &extras = player->m_Extras;
 	const char *id = GETPLAYERAUTHID( player->edict() );
 
@@ -452,8 +448,8 @@ int CServer::UpdatePlayerExtras( CBasePlayer *player, bool force )
 	{
 		float lastQuery = extras.flLastQuery < 0.0f ? -1.0f : extras.flLastQuery;
 
-		state.dirty = false;
-		state.nextRefresh = gpGlobals->time + RANDOM_FLOAT( 10.0f, 30.0f );
+		player->m_bPlayerExtrasDirty = false;
+		player->m_flNextPlayerExtrasRefresh = gpGlobals->time + RANDOM_FLOAT( 10.0f, 30.0f );
 
 		extrasinfo_s info = { 0 };
 
@@ -518,7 +514,7 @@ void CServer::SendPlayerExtras( CBasePlayer *player, CBasePlayer *recipient )
 	if ( !source || source >= SERVER_PLAYER_SLOTS || !target || target >= SERVER_PLAYER_SLOTS )
 		return;
 
-	if ( player != recipient || m_pState->players[source].dirty )
+	if ( player != recipient || player->m_bPlayerExtrasDirty )
 		m_pState->SendExtras( source, target );
 }
 
@@ -526,22 +522,20 @@ void CServer::UpdateClientData( CBasePlayer *player )
 {
 	unsigned int slot = player ? player->entindex() : 0;
 
-	if ( !slot || slot >= SERVER_PLAYER_SLOTS || !m_pState->Player( slot ) )
+	if ( !slot || slot >= SERVER_PLAYER_SLOTS || m_pState->Player( slot ) != player )
 		return;
 
-	ServerPlayerData &state = m_pState->players[slot];
-
-	if ( state.nextRefresh >= 0.0f && gpGlobals->time >= state.nextRefresh )
+	if ( player->m_flNextPlayerExtrasRefresh >= 0.0f && gpGlobals->time >= player->m_flNextPlayerExtrasRefresh )
 		UpdatePlayerExtras( player, false );
 
-	if ( state.dirty )
+	if ( player->m_bPlayerExtrasDirty )
 	{
 		player->SendGildedUzis();
 
 		for ( unsigned int i = 1; i < SERVER_PLAYER_SLOTS; i++ )
 			m_pState->SendExtras( slot, i );
 
-		state.dirty = false;
+		player->m_bPlayerExtrasDirty = false;
 	}
 }
 

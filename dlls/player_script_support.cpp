@@ -40,7 +40,7 @@ CBasePlayerItem *CBasePlayer::DropPlayerAmmo( const char *itemName, bool giveToP
 			return NULL;
 	}
 
-	CBasePlayerItem *item = itemName && itemName[0] ? FindItem( itemName ) : (CBasePlayerItem *) m_pActiveItem;
+	CBasePlayerItem *item = itemName && itemName[0] ? HasNamedPlayerItem( itemName ) : (CBasePlayerItem *) m_pActiveItem;
 
 	if ( !item )
 		return NULL;

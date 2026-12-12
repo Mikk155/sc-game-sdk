@@ -58,7 +58,6 @@
 extern CGraph WorldGraph;
 extern CSoundEnt *pSoundEnt;
 
-extern CBaseEntity				*g_pLastSpawn;
 CGlobalState					gGlobalState;
 extern DLL_GLOBAL bool		gDisplayTitle;
 
@@ -427,7 +426,7 @@ void ResetGlobalState( void )
 		gGlobalState.ClearStates();
 	else
 		CVAR_SET_FLOAT("mp_keep_globalstate", 0);
-	gInitHUD = TRUE;	// Init the HUD on a new game / load game
+	gInitHUD = true;
 }
 
 // moved CWorld class definition to cbase.h
@@ -640,8 +639,6 @@ static const char *g_szMapGenericFiles[] =
 
 void CWorld :: Precache( void )
 {
-	g_pLastSpawn = NULL;
-
 	g_engfuncs.pfnForceUnmodified( force_exactfile, NULL, NULL, "cl_dlls/client.dll" );
 	g_engfuncs.pfnForceUnmodified( force_exactfile, NULL, NULL, "cl_dlls/client.so" );
 	g_engfuncs.pfnForceUnmodified( force_exactfile, NULL, NULL, "cl_dlls/client.dylib" );

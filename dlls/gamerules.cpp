@@ -29,8 +29,6 @@
 #include "server_support.h"
 #include "CSpawnPoints.h"
 
-extern edict_t *EntSelectSpawnPoint( CBaseEntity *pPlayer );
-
 DLL_GLOBAL CGameRules*	g_pGameRules = NULL;
 extern DLL_GLOBAL bool	g_fGameOver;
 extern int gmsgDeathMsg;	// client dll messages
@@ -124,7 +122,7 @@ EntityHandle<CBaseEntity> CGameRules :: GetPlayerSpawnSpot( CBasePlayer *pPlayer
 //=========================================================
 bool CGameRules::CanHavePlayerItem( CBasePlayer *pPlayer, CBasePlayerItem *pWeapon )
 {
-	CBasePlayerItem *owned = pPlayer->FindItem( pWeapon->pev ? STRING( pWeapon->pev->classname ) : "" );
+	CBasePlayerItem *owned = pPlayer->HasNamedPlayerItem( pWeapon->pev ? STRING( pWeapon->pev->classname ) : "" );
 	const char *ammoName = pWeapon->pszAmmo1();
 	bool canHaveAmmo = ammoName && CanHaveAmmo( pPlayer, ammoName, pWeapon->iMaxAmmo1(), NULL );
 

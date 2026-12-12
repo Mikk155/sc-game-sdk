@@ -338,14 +338,14 @@ void ClientCommand( edict_t *pEntity )
 		if ( !*itemName && player->m_pActiveItem )
 			itemName = STRING( player->m_pActiveItem->pev->classname );
 
-		if ( gpGlobals->time > player->m_flNextClientCommandTime )
+		if ( gpGlobals->time > player->m_flNextMiscCommandTime )
 		{
 			if ( player->m_iEffectBlockWeapons > 0 && Inventory_Count( player ) > 0 )
 				Inventory_RemoveAllFromHolder( player, true, true, false );
 			else
 				player->DropPlayerItem( (char *)itemName );
 
-			player->m_flNextClientCommandTime = gpGlobals->time + 0.5f;
+			player->m_flNextMiscCommandTime = gpGlobals->time + 0.5f;
 		}
 	}
 	else if ( !stricmp( command, "dropammo" ) || !stricmp( command, "dropsecammo" ) )
@@ -353,10 +353,10 @@ void ClientCommand( edict_t *pEntity )
 		if ( !player->IsAlive() )
 			return;
 
-		if ( gpGlobals->time > player->m_flNextClientCommandTime && NUMBER_OF_ENTITIES() < gpGlobals->maxEntities - 100 )
+		if ( gpGlobals->time > player->m_flNextMiscCommandTime && NUMBER_OF_ENTITIES() < gpGlobals->maxEntities - 100 )
 		{
 			player->DropPlayerAmmo( CMD_ARGV( 1 ), true, !stricmp( command, "dropsecammo" ) );
-			player->m_flNextClientCommandTime = gpGlobals->time + 0.5f;
+			player->m_flNextMiscCommandTime = gpGlobals->time + 0.5f;
 		}
 	}
 	else if ( !stricmp( command, "use" ) )

@@ -488,16 +488,16 @@ void CVoteManager::StartVote( VOTETYPE type, CBaseEntity *initiator, const char 
 		return;
 	}
 
-	if ( player->m_flNextMiscCommandTime > gpGlobals->time )
+	if ( player->m_flNextClientCommandTime > gpGlobals->time )
 	{
-		float remaining = player->m_flNextMiscCommandTime - gpGlobals->time;
+		float remaining = player->m_flNextClientCommandTime - gpGlobals->time;
 
 		ClientPrint( player->pev, HUD_PRINTCENTER, UTIL_VarArgs( "Can't start vote yet, try again in %.1f seconds.", remaining ) );
 		ClientPrint( player->pev, HUD_PRINTCONSOLE, UTIL_VarArgs( "You must wait %.1f seconds before\ntrying a new vote.\n", remaining ) );
 		return;
 	}
 
-	player->m_flNextMiscCommandTime = gpGlobals->time + 4.0f;
+	player->m_flNextClientCommandTime = gpGlobals->time + 4.0f;
 	InitVoteVars();
 
 	const char *typeName = GetVoteTypeName( type );

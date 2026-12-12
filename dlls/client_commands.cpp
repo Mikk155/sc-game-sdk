@@ -1071,7 +1071,7 @@ void PrintCommandWait( CBasePlayer *player, float nextTime, const char *format )
 
 PlayerCommandResult CommandMedic( CBasePlayer *player )
 {
-	if ( player->m_flNextMiscCommandTime > gpGlobals->time )
+	if ( player->m_flNextClientCommandTime > gpGlobals->time )
 		return PLAYER_COMMAND_RETURN;
 
 	if ( !player->IsAlive() && ( player->pev->effects & EF_NODRAW ) && !player->IsObserver() )
@@ -1108,14 +1108,14 @@ PlayerCommandResult CommandMedic( CBasePlayer *player )
 	const char *sound = ( player->m_afPhysicsFlags & PFLAG_ONBARNACLE ) ? "scientist/sci_dragoff.wav" : "speech/saveme1.wav";
 
 	EMIT_SOUND( caller->edict(), CHAN_VOICE, sound, 1, ATTN_NORM );
-	player->m_flNextMiscCommandTime = gpGlobals->time + PLAYER_COMMAND_WAIT;
+	player->m_flNextClientCommandTime = gpGlobals->time + PLAYER_COMMAND_WAIT;
 
 	return PLAYER_COMMAND_HANDLED;
 }
 
 PlayerCommandResult CommandGrenade( CBasePlayer *player )
 {
-	if ( player->m_flNextMiscCommandTime > gpGlobals->time || !player->IsAlive() )
+	if ( player->m_flNextClientCommandTime > gpGlobals->time || !player->IsAlive() )
 		return PLAYER_COMMAND_RETURN;
 
 	if ( ( player->pev->flags & FL_FROZEN ) || ( player->m_afPhysicsFlags & PFLAG_ONBARNACLE ) )
@@ -1124,7 +1124,7 @@ PlayerCommandResult CommandGrenade( CBasePlayer *player )
 	player->ShowOverheadSprite( "sprites/grenade.spr", CALL_SPRITE_OFFSET, CALL_SPRITE_LIFETIME );
 	CLIENT_COMMAND( player->edict(), "npc_findcover\n" );
 	EMIT_SOUND( player->edict(), CHAN_VOICE, "speech/grenade1.wav", 1, ATTN_NORM );
-	player->m_flNextMiscCommandTime = gpGlobals->time + PLAYER_COMMAND_WAIT;
+	player->m_flNextClientCommandTime = gpGlobals->time + PLAYER_COMMAND_WAIT;
 
 	return PLAYER_COMMAND_HANDLED;
 }
@@ -1137,9 +1137,9 @@ PlayerCommandResult CommandStuck( CBasePlayer *player )
 	if ( player->m_afPhysicsFlags & PFLAG_ONBARNACLE )
 		return PLAYER_COMMAND_RETURN;
 
-	if ( player->m_flNextMiscCommandTime > gpGlobals->time )
+	if ( player->m_flNextClientCommandTime > gpGlobals->time )
 	{
-		PrintCommandWait( player, player->m_flNextMiscCommandTime, "You must wait %.1f seconds before\nyou can unstick yourself.\n" );
+		PrintCommandWait( player, player->m_flNextClientCommandTime, "You must wait %.1f seconds before\nyou can unstick yourself.\n" );
 		return PLAYER_COMMAND_RETURN;
 	}
 
@@ -1156,7 +1156,7 @@ PlayerCommandResult CommandStuck( CBasePlayer *player )
 	if ( !FixPlayerStuck( player->edict() ) )
 		ClientPrint( player->pev, HUD_PRINTCENTER, "No open space close enough.\nYou must suicide instead.\n" );
 
-	player->m_flNextMiscCommandTime = gpGlobals->time + PLAYER_COMMAND_WAIT;
+	player->m_flNextClientCommandTime = gpGlobals->time + PLAYER_COMMAND_WAIT;
 
 	return PLAYER_COMMAND_HANDLED;
 }
@@ -1380,9 +1380,9 @@ PlayerCommandResult CommandSubmitId( CBasePlayer *player )
 		return PLAYER_COMMAND_HANDLED;
 	}
 
-	if ( player->m_flNextMiscCommandTime > gpGlobals->time )
+	if ( player->m_flNextClientCommandTime > gpGlobals->time )
 	{
-		PrintCommandWait( player, player->m_flNextMiscCommandTime, "You must wait %.1f seconds before\nyou can submit your ID again.\n" );
+		PrintCommandWait( player, player->m_flNextClientCommandTime, "You must wait %.1f seconds before\nyou can submit your ID again.\n" );
 		return PLAYER_COMMAND_RETURN;
 	}
 
@@ -1409,7 +1409,7 @@ PlayerCommandResult CommandSubmitId( CBasePlayer *player )
 	                   extras->szDescription, STRING( player->pev->netname ) );
 	UTIL_HudMessageAll( params, text );
 
-	player->m_flNextMiscCommandTime = gpGlobals->time + 5.0f;
+	player->m_flNextClientCommandTime = gpGlobals->time + 5.0f;
 
 	return PLAYER_COMMAND_HANDLED;
 }
@@ -1485,15 +1485,15 @@ void CommandShowExtras( CBasePlayer *player )
 
 PlayerCommandResult CommandGetExtras( CBasePlayer *player )
 {
-	if ( player->m_flNextMiscCommandTime > gpGlobals->time )
+	if ( player->m_flNextClientCommandTime > gpGlobals->time )
 	{
-		PrintCommandWait( player, player->m_flNextMiscCommandTime, "You must wait %.1f seconds before\nyou can use 'getextras' again.\n" );
+		PrintCommandWait( player, player->m_flNextClientCommandTime, "You must wait %.1f seconds before\nyou can use 'getextras' again.\n" );
 		return PLAYER_COMMAND_RETURN;
 	}
 
 	int level = XtraLevel( player, false );
 
-	player->m_flNextMiscCommandTime = gpGlobals->time + PLAYER_COMMAND_WAIT;
+	player->m_flNextClientCommandTime = gpGlobals->time + PLAYER_COMMAND_WAIT;
 	ClientPrint( player->pev, HUD_PRINTCONSOLE,
 	             "[Extras] Your extras will be searched for shortly. Use command 'showextras' in a moment. "
 	             "(Wait until the query finishes.)\n" );
@@ -1511,9 +1511,9 @@ PlayerCommandResult CommandGetExtras( CBasePlayer *player )
 
 PlayerCommandResult CommandHudReset( CBasePlayer *player )
 {
-	if ( player->m_flNextMiscCommandTime > gpGlobals->time )
+	if ( player->m_flNextClientCommandTime > gpGlobals->time )
 	{
-		PrintCommandWait( player, player->m_flNextMiscCommandTime, "You must wait %.1f seconds before\nyou can use 'hud_reset' again.\n" );
+		PrintCommandWait( player, player->m_flNextClientCommandTime, "You must wait %.1f seconds before\nyou can use 'hud_reset' again.\n" );
 		return PLAYER_COMMAND_RETURN;
 	}
 

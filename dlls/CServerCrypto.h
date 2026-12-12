@@ -1,6 +1,7 @@
 #ifndef CSERVERCRYPTO_H
 #define CSERVERCRYPTO_H
 
+#include "ServerCryptData.h"
 #include "../external/cryptopp/gcm.h"
 #include "../external/cryptopp/aes.h"
 #include "../external/cryptopp/sha.h"
@@ -10,16 +11,6 @@ enum
 {
 	SERVER_CRYPTO_DIGEST_SIZE = 32,
 	SERVER_CRYPTO_TAG_SIZE = 12
-};
-
-struct servercryptdata_t
-{
-	unsigned int   plainLength;
-	unsigned char  *iv;
-	unsigned int   ivLength;
-	unsigned char  *encryptedData;
-	unsigned int   encryptedDataLength;
-	unsigned char  *encryptedDigest;
 };
 
 class CServerCrypto

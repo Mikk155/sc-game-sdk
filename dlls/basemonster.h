@@ -263,6 +263,7 @@ public:
 		virtual void EndRevive( float flTimeUntilRevive );
 		virtual void BecomeDead( float flSavedHealth );
 		void EXPORT ReviveThink( void );
+		virtual void Revive( void );
 
 #ifndef CLIENT_DLL
 		void OnCreate( void );
@@ -272,7 +273,6 @@ public:
 		bool AreBaseReviveConditionsMet( void );
 		virtual bool IsRevivable( void );
 		virtual void BeginRevive( float flTimeUntilRevive );
-		virtual void Revive( void );
 		void ShockGlowEffect( bool fEnable );
 		bool FindBestPath( void );
 		void EvaluatePaths( void );
@@ -322,9 +322,7 @@ public:
 		virtual BOOL CheckMeleeAttack2( float flDot, float flDist );
 		virtual BOOL CheckMeleeAttack2_Move( float flDot, float flDist );
 
-#ifndef CLIENT_DLL
 		virtual bool CheckTankUsage( void );
-#endif
 
 		BOOL FHaveSchedule( void );
 		BOOL FScheduleValid ( void );
@@ -558,9 +556,7 @@ public:
 	virtual bool CheckScared( void ) { return false; }
 	virtual void CheckCreatureDanger( void );
 	virtual void CheckFallDamage( void );
-#ifndef CLIENT_DLL
 	virtual void CheckRevival( void );
-#endif
 
 	// player allies can be pushed out of the way, then the entity's own touch runs
 	virtual void Touch( CBaseEntity *pOther )
@@ -597,10 +593,9 @@ public:
 
 	void CheckSelectedTank( void );
 	CFuncTank *FindTank( void );
-
-	virtual void HandleStep( void );
 #endif
 
+	virtual void HandleStep( void );
 	virtual void PlayStepSound( int step, float volume );
 	virtual void MedicCallSound( float flDistance = 0.0f ) { PainSound(); }
 
