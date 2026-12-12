@@ -60,8 +60,8 @@ void Host_Say( edict_t *sender, int teamOnly, int argumentCount,
 
 	if ( *message == '"' )
 	{
+		message[strlen( message + 1 )] = 0;
 		message++;
-		message[strlen( message ) - 1] = 0;
 	}
 
 	if ( CASServerManager::GetInstance()->IsScriptLifecycleEntered() )
@@ -144,13 +144,13 @@ void Host_Say( edict_t *sender, int teamOnly, int argumentCount,
 		if ( teamOnly && g_pGameRules->PlayerRelationship( client, CBaseEntity::Instance( sender ) ) != GR_TEAMMATE )
 			continue;
 
-		( *g_engfuncs.pfnMessageBegin )( MSG_ONE, gmsgSayText, NULL, recipient );
+		MESSAGE_BEGIN( MSG_ONE, gmsgSayText, NULL, client->edict() );
 		WRITE_BYTE( ENTINDEX( sender ) );
 		WRITE_STRING( text );
 		MESSAGE_END();
 	}
 
-	( *g_engfuncs.pfnMessageBegin )( MSG_ONE, gmsgSayText, NULL, ENT( &sender->v ) );
+	MESSAGE_BEGIN( MSG_ONE, gmsgSayText, NULL, ENT( &sender->v ) );
 	WRITE_BYTE( ENTINDEX( sender ) );
 	WRITE_STRING( text );
 	MESSAGE_END();
@@ -166,6 +166,19 @@ void Host_Say( edict_t *sender, int teamOnly, int argumentCount,
 
 	UTIL_LogPrintf( logFormat, PlayerLog( sender ), message );
 	g_engfuncs.pfnServerPrint( text );
+}
+
+void Host_Say( edict_t *sender, int teamOnly, const char *message )
+{
+	if ( !message || !*message )
+		return;
+
+	unsigned int length = strlen( message ) + 1;
+	char *text = new char[length];
+
+	UTIL_CopyString( text, message, length );
+	Host_Say( sender, teamOnly, 1, &message, text );
+	delete[] text;
 }
 
 void Host_Say( edict_t *pEntity, int teamonly )
@@ -231,7 +244,7 @@ CBaseEntity *ClientCreateEntityByClassname( CBasePlayer *player, const char *cla
 	UTIL_TraceLine( player->pev->origin, end, ignore_monsters, player->edict(), &trace );
 
 	edict_t *created = CREATE_NAMED_ENTITY( MAKE_STRING( className ) );
-	CBaseEntity *entity = created ? CBaseEntity::Instance( created ) : NULL;
+	CBaseEntity *entity = created ? CBaseEntity::Instance( VARS( created ) ) : NULL;
 
 	if ( !entity )
 	{
@@ -256,24 +269,19 @@ CBaseEntity *ClientCreateEntityByClassname( CBasePlayer *player, const char *cla
 
 	if ( scale != 0.0f )
 	{
-		float lower = 0.0001f;
+		if ( scale < 0.0001f )
+			scale = 0.0001f;
+		else if ( scale > 10000.0f )
+			scale = 10000.0f;
 
-		if ( scale >= lower )
-			lower = scale;
-
-		float clamped = 10000.0f;
-
-		if ( scale <= clamped )
-			clamped = lower;
-
-		entity->pev->scale = clamped;
+		entity->pev->scale = scale;
 	}
 
 	ALERT( at_console, "Creates \"%s\"\n", className );
 	return entity;
 }
 
-#define PLAYER_COMMAND_TRACE_RANGE 8192
+#define PLAYER_COMMAND_TRACE_RANGE 12048
 #define PLAYER_COMMAND_FOLLOWERS   256
 #define PLAYER_COMMAND_WAIT        4.0f
 #define MEDIC_CALL_RANGE           512
@@ -285,6 +293,7 @@ CBaseEntity *ClientCreateEntityByClassname( CBasePlayer *player, const char *cla
 
 extern bool g_iActiveIdle;
 extern cvar_t timeleft;
+extern cvar_t mp_notimelimit;
 extern cvar_t allow_spectators;
 
 // The player's hull is tested for starting solid, so where it ends hardly matters
@@ -293,12 +302,14 @@ void TracePlayerHullAt( edict_t *entity, const Vector &origin, TraceResult *trac
 	bool ducking = ( entity->v.flags & FL_DUCKING ) != 0;
 	Vector end( 16, 16, ducking ? 36 : 72 );
 
+	trace->vecEndPos = Vector( 0, 0, 0 );
+	trace->vecPlaneNormal = Vector( 0, 0, 0 );
 	UTIL_TraceHull( origin, end, dont_ignore_monsters, ducking ? head_hull : human_hull, entity, trace );
 }
 
 bool FixPlayerStuck( edict_t *entity )
 {
-	if ( !entity || entity->free )
+	if ( !entity || entity->free || FNullEnt( entity ) )
 		return false;
 
 	if ( strcmp( STRING( entity->v.classname ), "player" ) )
@@ -333,7 +344,12 @@ bool FixPlayerStuck( edict_t *entity )
 
 int XtraLevel( CBasePlayer *player, bool force )
 {
-	return player ? player->GetPlayerExtras( force ) : EXTRAS_INIT;
+	edict_t *entity = player && player->pev ? player->edict() : NULL;
+
+	if ( !entity || entity->free || FNullEnt( entity ) || !player->IsPlayer() )
+		return EXTRAS_INIT;
+
+	return player->GetPlayerExtras( force );
 }
 
 void PrintInfoFloats( CBaseEntity *viewer, const char *text, const char *format, float x, float y, float z )
@@ -378,32 +394,32 @@ const char *PlayerModelChoice( char *infoBuffer )
 {
 	const char *model = g_engfuncs.pfnInfoKeyValue( infoBuffer, "cl_model" );
 
-	return *model ? model : g_engfuncs.pfnInfoKeyValue( infoBuffer, "model" );
+	return g_engfuncs.pfnInfoKeyValue( infoBuffer, *model ? "cl_model" : "model" );
 }
 
-static const char *const g_RenderModeNames[] = { "Normal", "Color", "Texture", "Glow", "Solid", "Additive" };
+const char *const g_RenderModeNames[] = { "Normal", "Color", "Texture", "Glow", "Solid", "Additive" };
 
-static const char *const g_RenderFxNames[] = {
+const char *const g_RenderFxNames[] = {
 	"Normal", "Slow Pulse", "Fast Pulse", "Slow Wide Pulse", "Fast Wide Pulse", "Slow Fade Away", "Fast Fade Away",
 	"Slow Become Solid", "Fast Become Solid", "Slow Strobe", "Fast Strobe", "Faster Strobe", "Slow Flicker",
 	"Fast Flicker", "Constant Glow", "Distort", "Hologram", "Dead Player", "Explode", "Glow Shell",
 	"Clamp Min Scale (Sprites)", "Light Multiplier (iuser2)"
 };
 
-static const char *const g_TakeDamageNames[] = { "No", "Yes", "Yes, can auto-aim at" };
+const char *const g_TakeDamageNames[] = { "No", "Yes", "Yes, can auto-aim at" };
 
-static const char *const g_MoveTypeNames[] = {
+const char *const g_MoveTypeNames[] = {
 	"None", NULL, NULL, "Walk", "Step", "Fly", "Toss", "Push", "No-clip", "Fly missile", "Bounce", "Bounce missile",
 	"Follow", "Push step"
 };
 
-static const char *const g_SolidNames[] = { "Not solid", "Trigger", "Bounding box", "Slide box", "BSP" };
-static const char *const g_WaterLevelNames[] = { "Dry", "Feet wet", "Waist wet", "Head wet" };
+const char *const g_SolidNames[] = { "Not solid", "Trigger", "Bounding box", "Slide box", "BSP" };
+const char *const g_WaterLevelNames[] = { "Dry", "Feet wet", "Waist wet", "Head wet" };
 
 void PrintPlayerCheats( CBaseEntity *viewer, CBasePlayer *player )
 {
-	static const char *const names[] = { "God mode", "No clip", "No target", "Non-solid", "Invisibility" };
-	static const char *const lowerNames[] = { "god mode", "no clip", "no target", "non-solid", "invisibility" };
+	const char *const names[] = { "God mode", "No clip", "No target", "Non-solid" };
+	const char *const lowerNames[] = { "god mode", "no clip", "no target", "non-solid" };
 
 	if ( player->m_iCheats <= 0 )
 	{
@@ -463,9 +479,10 @@ void PrintEntityInfo( CBaseEntity *viewer, CBaseEntity *entity )
 		return;
 
 	entvars_t *ev = entity->pev;
-	CBaseToggle *toggle = dynamic_cast<CBaseToggle *>( entity );
-	CBaseMonster *monster = dynamic_cast<CBaseMonster *>( entity );
-	CBasePlayer *player = dynamic_cast<CBasePlayer *>( entity );
+	CBaseEntity *instance = CBaseEntity::Instance( ev );
+	CBaseToggle *toggle = dynamic_cast<CBaseToggle *>( instance );
+	CBaseMonster *monster = dynamic_cast<CBaseMonster *>( instance );
+	CBasePlayer *player = dynamic_cast<CBasePlayer *>( instance );
 	entvars_t *to = viewer->pev;
 
 	PrintInfoInt( viewer, "Information for entity #%s:\n", entity->entindex() );
@@ -495,7 +512,9 @@ void PrintEntityInfo( CBaseEntity *viewer, CBaseEntity *entity )
 	PrintInfoFloat( viewer, "Frame rate   : %s\n", "%.3f", ev->framerate );
 	PrintInfoFloat( viewer, "Scale        : %s\n", "%.3f", ev->scale );
 
-	const char *model = STRING( ev->model );
+	char model[32];
+
+	UTIL_CopyString( model, STRING( ev->model ), sizeof( model ) );
 
 	if ( *model == '*' )
 		ClientPrint( to, HUD_PRINTCONSOLE, "Model number : %s\n", model + 1 );
@@ -578,7 +597,7 @@ void PrintEntityInfo( CBaseEntity *viewer, CBaseEntity *entity )
 
 	if ( player )
 	{
-		static const char *const adminNames[] = { "Player", "Administrator" };
+		const char *const adminNames[] = { "Player", "Administrator" };
 
 		PrintInfoInt( viewer, "Player class : %s\n", ev->playerclass );
 		ClientPrint( to, HUD_PRINTCONSOLE, "Auth ID      : %s\n", GETPLAYERAUTHID( player->edict() ) );
@@ -661,13 +680,16 @@ PlayerCommandResult CommandInventoryList( CBasePlayer *player )
 		weight += item->m_flWeight;
 
 		const char *name = item->m_szItemName ? STRING( item->m_szItemName ) : "<nameless item>";
+		char details[COMMAND_TEXT_LENGTH + 1];
 
-		UTIL_FormatString( text, sizeof( text ), "#%d: %s (%.2f kG)", item->entindex(), name, item->m_flWeight );
+		UTIL_FormatString( text, sizeof( text ), "#%d", item->entindex() );
+		UTIL_FormatString( details, sizeof( details ), ": %s (%.2f kG)", name, item->m_flWeight );
+		UTIL_AppendString( text, details, sizeof( text ) );
 
 		if ( item->m_szDisplayName )
 		{
-			UTIL_AppendString( text, " -- ", sizeof( text ) );
-			UTIL_AppendString( text, STRING( item->m_szDisplayName ), sizeof( text ) );
+			UTIL_FormatString( details, sizeof( details ), " -- %s", STRING( item->m_szDisplayName ) );
+			UTIL_AppendString( text, details, sizeof( text ) );
 		}
 
 		ClientPrint( to, HUD_PRINTCONSOLE, "%s\n", text );
@@ -697,10 +719,7 @@ void PrintInventoryAction( CBasePlayer *player, const char *action, CItemInvento
 	UTIL_FormatString( text, sizeof( text ), "%s (#%d)", action, item->entindex() );
 
 	if ( item->m_szItemName )
-	{
-		UTIL_AppendString( text, ": ", sizeof( text ) );
-		UTIL_AppendString( text, STRING( item->m_szItemName ), sizeof( text ) );
-	}
+		UTIL_FormatString( text, sizeof( text ), ": %s", STRING( item->m_szItemName ) );
 
 	ClientPrint( player->pev, HUD_PRINTCONSOLE, "%s\n", text );
 }
@@ -777,7 +796,7 @@ PlayerCommandResult CommandDropItem( CBasePlayer *player )
 	if ( CMD_ARGC() < 2 )
 	{
 		ClientPrint( to, HUD_PRINTCONSOLE,
-		             "You need to specify an item name, item index (i.e. #100), or use * to throw away everything.\n"
+		             "You need to specify an item name, item index (i.e. #100), or use * to throw away all items.\n"
 		             "Command \"inventorylist\" shows your inventory contents.\n" );
 		return PLAYER_COMMAND_RETURN;
 	}
@@ -803,13 +822,15 @@ PlayerCommandResult CommandDropItem( CBasePlayer *player )
 	return PLAYER_COMMAND_HANDLED;
 }
 
-static Task_t tlPlayerMoveAndHold[] = {
+namespace
+{
+Task_t tlPlayerMoveAndHold[] = {
 	{ TASK_RUN_PATH,          (float) 9999 },
 	{ TASK_WAIT_FOR_MOVEMENT, (float) 0    },
 	{ TASK_WAIT_INDEFINITE,   (float) 0    },
 };
 
-static Schedule_t slPlayerMoveAndHold[] = {
+Schedule_t slPlayerMoveAndHold[] = {
 	{ tlPlayerMoveAndHold,
 	  ARRAYSIZE( tlPlayerMoveAndHold ),
 	  bits_COND_NEW_ENEMY | bits_COND_HEAR_SOUND | bits_COND_CAN_MELEE_ATTACK1_MOVING | bits_COND_CAN_RANGE_ATTACK2_MOVING,
@@ -817,19 +838,21 @@ static Schedule_t slPlayerMoveAndHold[] = {
 	  "Idle GuardPoint" },
 };
 
-static Task_t tlPlayerMoveAndGuard[] = {
+Task_t tlPlayerMoveAndGuard[] = {
 	{ TASK_RUN_PATH,          (float) 9999             },
 	{ TASK_WAIT_FOR_MOVEMENT, (float) 0                },
 	{ TASK_SET_SCHEDULE,      (float) SCHED_GUARD_POINT },
 };
 
-static Schedule_t slPlayerMoveAndGuard[] = {
+Schedule_t slPlayerMoveAndGuard[] = {
 	{ tlPlayerMoveAndGuard, ARRAYSIZE( tlPlayerMoveAndGuard ), 0, 0, "Idle GuardPoint" },
 };
 
+}
+
 bool IsPlayerFollower( CBaseEntity *entity, CBasePlayer *player )
 {
-	CBaseMonster *monster = entity->MyMonsterPointer();
+	CBaseMonster *monster = entity ? entity->MyMonsterPointer() : NULL;
 
 	return monster && monster->IRelationship( player ) <= R_NO && (CBaseEntity *) monster->m_hTargetEnt == player;
 }
@@ -837,10 +860,11 @@ bool IsPlayerFollower( CBaseEntity *entity, CBasePlayer *player )
 void CommandNpcOrder( CBasePlayer *player, const char *order )
 {
 	CBaseEntity *monsters[PLAYER_COMMAND_FOLLOWERS];
-	int count = player->FindMonstersInWorld( monsters, PLAYER_COMMAND_FOLLOWERS, FL_MONSTER );
 
 	if ( !stricmp( order, "npc_return" ) )
 	{
+		int count = player->FindMonstersInWorld( monsters, PLAYER_COMMAND_FOLLOWERS, FL_MONSTER );
+
 		for ( int index = 0; index < count; index++ )
 		{
 			if ( !IsPlayerFollower( monsters[index], player ) )
@@ -854,6 +878,8 @@ void CommandNpcOrder( CBasePlayer *player, const char *order )
 	}
 	else if ( !stricmp( order, "npc_findcover" ) )
 	{
+		int count = player->FindMonstersInWorld( monsters, PLAYER_COMMAND_FOLLOWERS, FL_MONSTER );
+
 		for ( int index = 0; index < count; index++ )
 		{
 			if ( !IsPlayerFollower( monsters[index], player ) )
@@ -869,12 +895,15 @@ void CommandNpcOrder( CBasePlayer *player, const char *order )
 	{
 		CBaseEntity *target = FindEntityForward( player, PLAYER_COMMAND_TRACE_RANGE );
 
-		if ( target && ( target->pev->flags & FL_MONSTER ) && target->MyMonsterPointer()
-		     && target->MyMonsterPointer()->IRelationship( player ) >= R_NO )
+		CBaseMonster *enemy = target && ( target->pev->flags & FL_MONSTER ) ? target->MyMonsterPointer() : NULL;
+
+		if ( enemy && enemy->IRelationship( player ) >= R_NO )
 		{
+			int count = player->FindMonstersInWorld( monsters, PLAYER_COMMAND_FOLLOWERS, FL_MONSTER );
+
 			for ( int index = 0; index < count; index++ )
 			{
-				CBaseMonster *monster = monsters[index]->MyMonsterPointer();
+				CBaseMonster *monster = monsters[index] ? monsters[index]->MyMonsterPointer() : NULL;
 
 				if ( !monster || monster->IRelationship( player ) > R_NO || target->Classify() == CLASS_PLAYER_ALLY
 				     || (CBaseEntity *) monster->m_hTargetEnt != player )
@@ -890,10 +919,16 @@ void CommandNpcOrder( CBasePlayer *player, const char *order )
 	else
 	{
 		TraceResult trace;
+
+		trace.vecEndPos = Vector( 0, 0, 0 );
+		trace.vecPlaneNormal = Vector( 0, 0, 0 );
+		UTIL_MakeVectors( player->pev->v_angle );
+
 		Vector eyes = player->pev->origin + player->pev->view_ofs;
 
-		UTIL_MakeVectors( player->pev->v_angle );
 		UTIL_TraceLine( eyes, eyes + gpGlobals->v_forward * 2048, dont_ignore_monsters, player->edict(), &trace );
+
+		int count = player->FindMonstersInWorld( monsters, PLAYER_COMMAND_FOLLOWERS, FL_MONSTER );
 
 		for ( int index = 0; index < count; index++ )
 		{
@@ -984,7 +1019,7 @@ void CommandHostInfo( CBasePlayer *player )
 
 void CommandMapInfo( CBasePlayer *player )
 {
-	static const char *const whole[] = {
+	const char *const whole[] = {
 		"mp_allowmonsterinfo", "mp_allowplayerinfo", "mp_ammo_droprules", "mp_ammo_respawndelay", "mp_banana",
 		"mp_barnacle_paralyze", "mp_disable_autoclimb", "mp_disable_medkit_points", "mp_disable_pcbalancing",
 		"mp_disable_player_rappel", "mp_disablegaussjump", "mp_falldamage", "mp_flashlight", "mp_forcerespawn",
@@ -994,7 +1029,7 @@ void CommandMapInfo( CBasePlayer *player )
 		"mp_survival_startdelay", "mp_survival_starton", "mp_survival_supported", "mp_timelimit",
 		"mp_weapon_droprules", "mp_weapon_respawndelay", "mp_weaponfadedelay", "mp_weaponstay"
 	};
-	static const char *const fractional[] = {
+	const char *const fractional[] = {
 		"sv_accelerate", "sv_airaccelerate", "sv_friction", "sv_gravity", "sv_maxspeed", "sv_maxvelocity",
 		"sv_wateraccelerate", "sv_waterfriction", "sv_zmax"
 	};
@@ -1059,12 +1094,12 @@ PlayerCommandResult CommandMedic( CBasePlayer *player )
 
 	CBaseEntity *entity = NULL;
 
-	while ( ( entity = UTIL_FindEntityInSphere( entity, caller->pev->origin, MEDIC_CALL_RANGE ) ) != NULL )
+	while ( ( entity = UTIL_FindEntityInSphere( entity, caller->pev->origin, MEDIC_CALL_RANGE, NULL, "targetname" ) ) != NULL )
 	{
 		if ( strcmp( STRING( entity->pev->classname ), "monster_human_medic_ally" ) )
 			continue;
 
-		CSquadMonster *medic = entity->MySquadMonsterPointer();
+		CSquadMonster *medic = dynamic_cast<CSquadMonster *>( entity );
 
 		if ( medic && medic->HealMePlayer( player ) )
 			break;
@@ -1138,10 +1173,10 @@ void CommandEntityInfo( CBasePlayer *player )
 
 	if ( *name == '#' && name[1] )
 	{
-		edict_t *edict = INDEXENT( atoi( name + 1 ) );
-		CBaseEntity *entity = edict && !edict->free ? CBaseEntity::Instance( edict ) : NULL;
+		CBaseEntity *entity = CBaseEntity::Instance( INDEXENT( atoi( name + 1 ) ) );
+		edict_t *edict = entity && entity->pev ? entity->edict() : NULL;
 
-		if ( entity && ( !strcmp( name + 1, "0" ) || entity->entindex() ) )
+		if ( edict && !edict->free && !FNullEnt( edict ) && ( !strcmp( name + 1, "0" ) || entity->entindex() ) )
 		{
 			PrintEntityInfo( player, entity );
 			return;
@@ -1160,7 +1195,7 @@ void CommandEntityInfo( CBasePlayer *player )
 		}
 	}
 
-	ClientPrint( player->pev, HUD_PRINTCONSOLE, "Entity info: Entity \"%s\" not found.\n", name );
+	ClientPrint( player->pev, HUD_PRINTCONSOLE, "Entity info: Entity \"%s\" not found.\n", CMD_ARGV( 1 ) );
 }
 
 void CommandThatInfo( CBasePlayer *player )
@@ -1169,7 +1204,7 @@ void CommandThatInfo( CBasePlayer *player )
 
 	if ( !CheatsAllowed( player, "That info", false, true ) && entity && entity->IsPlayer() )
 	{
-		PrintPlayerInfo( player, (CBasePlayer *) entity );
+		PrintPlayerInfo( player, dynamic_cast<CBasePlayer *>( CBaseEntity::Instance( entity->pev ? entity->edict() : NULL ) ) );
 		return;
 	}
 
@@ -1191,7 +1226,7 @@ void CommandPlayerInfo( CBasePlayer *player )
 	else if ( atoi( CMD_ARGV( 1 ) ) < 1 )
 		target = UTIL_PlayerBySteamId( CMD_ARGV( 1 ) );
 	else
-		target = UTIL_GetActivePlayer( atoi( CMD_ARGV( 1 ) ) );
+		target = UTIL_PlayerByIndex( atoi( CMD_ARGV( 1 ) ) );
 
 	if ( !target )
 	{
@@ -1205,16 +1240,16 @@ void CommandPlayerInfo( CBasePlayer *player )
 		return;
 	}
 
-	PrintPlayerInfo( player, (CBasePlayer *) target );
+	PrintPlayerInfo( player, dynamic_cast<CBasePlayer *>( CBaseEntity::Instance( target->pev ? target->edict() : NULL ) ) );
 }
 
 void CommandTimeLeft( CBasePlayer *player )
 {
 	char text[COMMAND_TEXT_LENGTH + 1];
 
-	if ( CVAR_GET_FLOAT( "mp_notimelimit" ) != 0 )
+	if ( mp_notimelimit.value != 0 )
 		UTIL_CopyString( text, "Map time limit has been disabled.\n", sizeof( text ) );
-	else if ( timelimit.value <= 0 )
+	else if ( !( timelimit.value > 0 ) )
 		UTIL_CopyString( text, "No time limit for this map.\n", sizeof( text ) );
 	else
 	{
@@ -1234,23 +1269,30 @@ PlayerCommandResult CommandTrigger( CBasePlayer *player )
 		return PLAYER_COMMAND_RETURN;
 	}
 
-	static const char *const names[] = { "off", "on", "set", "toggle", "kill" };
-
 	USE_TYPE useType = USE_TOGGLE;
 	int valueArgument = 3;
-	const char *type = CMD_ARGV( 2 );
 
-	for ( int index = 0; index < ARRAYSIZE( names ); index++ )
+	if ( CMD_ARGV( 2 ) )
 	{
-		if ( !stricmp( type, names[index] ) )
-		{
-			useType = (USE_TYPE) index;
-			valueArgument = 2;
-			break;
-		}
+		valueArgument = 2;
+
+		if ( !stricmp( CMD_ARGV( 2 ), "on" ) )
+			useType = USE_ON;
+		else if ( !stricmp( CMD_ARGV( 2 ), "off" ) )
+			useType = USE_OFF;
+		else if ( !stricmp( CMD_ARGV( 2 ), "set" ) )
+			useType = USE_SET;
+		else if ( !stricmp( CMD_ARGV( 2 ), "toggle" ) )
+			useType = USE_TOGGLE;
+		else if ( !stricmp( CMD_ARGV( 2 ), "kill" ) )
+			useType = USE_KILL;
+		else
+			valueArgument = 3;
 	}
 
-	FireTargets( CMD_ARGV( 1 ), player, player, useType, (float) atof( CMD_ARGV( valueArgument ) ) );
+	float value = CMD_ARGV( valueArgument ) ? (float) atof( CMD_ARGV( valueArgument ) ) : 0;
+
+	FireTargets( CMD_ARGV( 1 ), player, player, useType, value );
 
 	return PLAYER_COMMAND_HANDLED;
 }
@@ -1298,12 +1340,11 @@ void CommandTeleport( CBasePlayer *player )
 	Vector origin;
 
 	for ( int index = 0; index < 3; index++ )
+		origin[index] = (float) atof( CMD_ARGV( index + 1 ) );
+
+	for ( int index = 0; index < 3; index++ )
 	{
-		const char *argument = CMD_ARGV( index + 1 );
-
-		origin[index] = (float) atof( argument );
-
-		if ( origin[index] == 0 && strcmp( argument, "0" ) )
+		if ( origin[index] == 0 && strcmp( CMD_ARGV( index + 1 ), "0" ) )
 		{
 			ClientPrint( player->pev, HUD_PRINTCENTER, "Teleport: Invalid co-ordinates\n" );
 			return;
@@ -1376,11 +1417,11 @@ PlayerCommandResult CommandSubmitId( CBasePlayer *player )
 void CommandNodePath( void )
 {
 	int path[MAX_PATH_SIZE];
-	int start = atoi( CMD_ARGV( 1 ) );
-	int end = atoi( CMD_ARGV( 2 ) );
-	bool found = WorldGraph.FindShortestPath( path, start, end, NODE_HUMAN_HULL, NODE_PATH_CAPS ) != 0;
+	bool found = WorldGraph.FindShortestPath( path, atoi( CMD_ARGV( 1 ) ), atoi( CMD_ARGV( 2 ) ),
+	                                          NODE_HUMAN_HULL, NODE_PATH_CAPS ) != 0;
 
-	ALERT( at_console, found ? "Success: start %d, end %d\n" : "Failure: start %d, end %d\n", start, end );
+	ALERT( at_console, found ? "Success: start %d, end %d\n" : "Failure: start %d, end %d\n",
+	       atoi( CMD_ARGV( 1 ) ), atoi( CMD_ARGV( 2 ) ) );
 }
 
 PlayerCommandResult CommandRemove( CBasePlayer *player )
@@ -1393,19 +1434,27 @@ PlayerCommandResult CommandRemove( CBasePlayer *player )
 
 	const char *name = CMD_ARGV( 1 );
 
-	if ( !*name )
+	if ( !name || !*name )
 	{
 		ALERT( at_console, "Invalid targetname\n" );
 		return PLAYER_COMMAND_RETURN;
 	}
 
-	CBaseEntity *entity = NULL;
+	edict_t *edict = NULL;
 	int removed = 0;
 
-	while ( ( entity = UTIL_FindEntityByTargetname( entity, name ) ) != NULL )
+	while ( ( edict = FIND_ENTITY_BY_TARGETNAME( edict, name ) ) != NULL )
 	{
-		UTIL_Remove( entity );
-		removed++;
+		if ( edict->free || FNullEnt( edict ) )
+			break;
+
+		CBaseEntity *entity = CBaseEntity::Instance( edict );
+
+		if ( entity )
+		{
+			UTIL_Remove( entity );
+			removed++;
+		}
 	}
 
 	if ( removed > 0 )
@@ -1450,7 +1499,12 @@ PlayerCommandResult CommandGetExtras( CBasePlayer *player )
 	             "(Wait until the query finishes.)\n" );
 
 	if ( level != EXTRAS_INIT && level != EXTRAS_ERROR )
-		ClientPrint( player->pev, HUD_PRINTCONSOLE, UTIL_VarArgs( "[Extras] Current level is %d, but this may change in a moment.\n", level ) );
+	{
+		char text[COMMAND_TEXT_LENGTH + 1];
+
+		UTIL_FormatString( text, sizeof( text ), "[Extras] Current level is %d, but this may change in a moment.\n", level );
+		ClientPrint( player->pev, HUD_PRINTCONSOLE, text );
+	}
 
 	return PLAYER_COMMAND_HANDLED;
 }
@@ -1543,7 +1597,7 @@ PlayerCommandResult PerformPlayerCommands( CBasePlayer *player, const char *comm
 		CommandPlayerInfo( player );
 	else if ( !stricmp( command, "playlist" ) )
 	{
-		( *g_engfuncs.pfnMessageBegin )( MSG_ONE, gmsgPlaylist, NULL, ENT( pev ) );
+		MESSAGE_BEGIN( MSG_ONE, gmsgPlaylist, NULL, ENT( pev ) );
 			WRITE_STRING( CMD_ARGV( 1 ) );
 		MESSAGE_END();
 	}

@@ -6,6 +6,7 @@ class CBasePlayer;
 typedef struct edict_s edict_t;
 
 void Host_Say( edict_s *sender, int teamOnly );
+void Host_Say( edict_s *sender, int teamOnly, const char *message );
 void Host_Say( edict_s *sender, int teamOnly, int argumentCount,
                const char **arguments, const char *command );
 bool PerformDebugCommands( CBasePlayer *player );
