@@ -34,7 +34,7 @@ CCfgFile::CCfgFile(const char *fileName)
 	m_pCommands = NULL;
 	m_bValid = false;
 
-	FileHandle_t file = g_pFileSystem->Open(fileName, "r", "GAME|DEFAULTGAME");
+	FileHandle_t file = OpenGameFile(fileName, "r");
 
 	if (!file)
 	{
