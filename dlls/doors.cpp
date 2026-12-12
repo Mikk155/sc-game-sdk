@@ -196,7 +196,7 @@ bool CStartStopVars::KeyValue( KeyValueData *pkvd )
 {
 	if ( FStrEq( pkvd->szKeyName, "fireonstart" ) )
 	{
-		m_iszFireOnStart = ALLOC_STRING( pkvd->szValue );
+		m_iszFireOnStart = AllocStringLocal( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
 	else if ( FStrEq( pkvd->szKeyName, "fireonstart_triggerstate" ) )
@@ -206,7 +206,7 @@ bool CStartStopVars::KeyValue( KeyValueData *pkvd )
 	}
 	else if ( FStrEq( pkvd->szKeyName, "fireonstop" ) )
 	{
-		m_iszFireOnStop = ALLOC_STRING( pkvd->szValue );
+		m_iszFireOnStop = AllocStringLocal( pkvd->szValue );
 		pkvd->fHandled = TRUE;
 	}
 	else if ( FStrEq( pkvd->szKeyName, "fireonstop_triggerstate" ) )

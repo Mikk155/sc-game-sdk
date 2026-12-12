@@ -89,7 +89,8 @@ public:
 class CFuncTrackTrain : public CBaseEntity
 {
 public:
-	CFuncTrackTrain() : m_hPath(), m_Unresolved150( 0 ), m_Unresolved154( 0 ), m_hDeadEndPath() {}
+	CFuncTrackTrain() : m_hPath(), m_Unresolved150( 0 ), m_Unresolved154( 0 ), m_hDeadEndPath(),
+		m_controlMins( 0, 0, 0 ), m_controlMaxs( 0, 0, 0 ) {}
 
 	void Spawn( void );
 	void Precache( void );
@@ -105,7 +106,7 @@ public:
 	CPathTrack *FindDeadEnd();
 	void SetMaxSpeed( float speed );
 
-	void		NextThink( float thinkTime, BOOL alwaysThink );
+	void		NextThink( float thinkTime, bool alwaysThink );
 
 	void SetTrack( CPathTrack *track ) { m_hPath = track->Nearest( pev->origin ); }
 	void SetControls( entvars_t *pevControls );

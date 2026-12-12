@@ -100,9 +100,7 @@ typedef void (CBaseEntity::*USEPTR)( CBaseEntity *pActivator, CBaseEntity *pCall
 // For CLASSIFY
 #include "EntityClassification.h"
 #include "CCustomKeyvalues.h"
-#ifndef CLIENT_DLL
 #include "CStringMap.h"
-#endif
 
 int AllocStringLocal( const char *text );
 
@@ -167,53 +165,39 @@ public:
 	// pointers to engine data
 	entvars_t *pev;		// Don't need to save/restore this pointer, the engine resets it
 
-#ifndef CLIENT_DLL
 	int					m_iExtraSpawnFlags;
 	float				m_flCreationTime;
-#endif
 
 	// path corners
 	CEntityHandle<CBaseEntity> m_hGoalEnt; // path corner we are heading towards
 
-#ifndef CLIENT_DLL
 	EHANDLE				m_pLink;// used for temporary link-list operations.
 	EHANDLE				m_pSightLink;
 	EHANDLE				m_hHealer;
-#else
-	CBaseEntity			*m_pLink;// used for temporary link-list operations.
-#endif
 
 	CCustomKeyvalues	*m_pCustomKeyvalues;
 
-#ifndef CLIENT_DLL
 	string_t			m_iszOnDestroy;
-#endif
 
 	bool				m_fOverrideClass;
 	int					m_iClassSelection;
 
-#ifndef CLIENT_DLL
 	BASEPTR				m_pfnThink;
 	ENTITYFUNCPTR		m_pfnTouch;
 	USEPTR				m_pfnUse;
 	ENTITYFUNCPTR		m_pfnBlocked;
-#endif
 
 	bool				m_fPlayerAlly;
 
-#ifndef CLIENT_DLL
 	float				m_flMaximumFadeWait;
 	float				m_flMaximumFadeWaitB;
 	bool				m_fCanFadeStart;
 	CStringMap			*m_pSoundReplacementMap;
-#endif
 
 	string_t			m_iszSoundList;
 
-#ifndef CLIENT_DLL
 	bool				m_fCustomModel;
 	Vector				m_vecLastOrigin;
-#endif
 
 	int					targetnameOutFilterType;
 	int					classnameOutFilterType;
@@ -229,18 +213,14 @@ public:
 	float				m_flOriginalRenderAmount;
 	Vector				m_vecOriginalRenderColor;
 
-#ifndef CLIENT_DLL
 	CScriptDictionary	*m_pUserData;
 	unsigned int		m_uiPortalVisibilityGeneration[32];
-#endif
 
 	int					m_iTopColor;
 	int					m_iBottomColor;
 
-#ifndef CLIENT_DLL
 	string_t			m_iszAuthId;
 	unsigned int		m_uiEntityFlags;
-#endif
 
 	CBaseEntity();
 
@@ -344,14 +324,6 @@ public:
 //	virtual void	SetActivator( CBaseEntity *pActivator ) {}
 	virtual CBaseEntity *GetNextTarget( void );
 	
-#ifdef CLIENT_DLL
-	// fundamental callbacks
-	void (CBaseEntity ::*m_pfnThink)(void);
-	void (CBaseEntity ::*m_pfnTouch)( CBaseEntity *pOther );
-	void (CBaseEntity ::*m_pfnUse)( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
-	void (CBaseEntity ::*m_pfnBlocked)( CBaseEntity *pOther );
-#endif
-
 	virtual void Think( void ) { if (m_pfnThink) (this->*m_pfnThink)(); };
 	virtual void Touch( CBaseEntity *pOther ) { if (m_pfnTouch) (this->*m_pfnTouch)( pOther ); };
 	virtual void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value ) 
@@ -537,24 +509,6 @@ public:
 	void			*InitializeCustomKeyvalueWithDefault( const char *szKeyName, entvartype_s &type );
 
 	enum EGON_FIRESTATE { FIRE_OFF, FIRE_CHARGE };
-
-#ifdef CLIENT_DLL
-	//We use this variables to store each ammo count.
-	int ammo_9mm;
-	int ammo_357;
-	int ammo_bolts;
-	int ammo_buckshot;
-	int ammo_rockets;
-	int ammo_uranium;
-	int ammo_hornets;
-	int ammo_argrens;
-	//Special stuff for grenades and satchels.
-	float m_flStartThrow;
-	float m_flReleaseThrow;
-	int m_chargeReady;
-	int m_fInAttack;
-	int m_fireState;
-#endif
 
 #ifndef CLIENT_DLL
 private:
@@ -952,9 +906,7 @@ public:
 
 	float	m_flDelay;
 	int		m_iszKillTarget;
-#ifndef CLIENT_DLL
 	EHANDLE	m_hDelayActivator;
-#endif
 
 	virtual void	KeyValue( KeyValueData* pkvd);
 	virtual int		Save( CSave &save );
@@ -1013,13 +965,8 @@ public:
 	float				m_flGroundSpeed;	// computed linear movement rate for current sequence
 	float				m_flLastEventCheck;	// last time the event list was checked
 	float				m_flLastGaitEventCheck;	// last time the gait event list was checked
-#ifdef CLIENT_DLL
-	BOOL				m_fSequenceFinished;// flag set when StudioAdvanceFrame moves across a frame boundry
-	BOOL				m_fSequenceLoops;	// true if the sequence loops
-#else
 	bool				m_fSequenceFinished;
 	bool				m_fSequenceLoops;
-#endif
 };
 
 
@@ -1043,17 +990,12 @@ public:
 	void OnDestroy( void );
 
 	TOGGLE_STATE		m_toggle_state;
-#ifdef CLIENT_DLL
-	float				m_flActivateFinished;//like attack_finished, but for doors
-#endif
 	float				m_flMoveDistance;// how far a door should slide or rotate
 	float				m_flWait;
 	float				m_flLip;
 	float				m_flTWidth;// for plats
 	float				m_flTLength;// for plats
-#ifndef CLIENT_DLL
 	float				m_flActivateFinished;
-#endif
 
 	Vector				m_vecPosition1;
 	Vector				m_vecPosition2;
@@ -1096,9 +1038,7 @@ public:
 							// the button will be allowed to operate. Otherwise, it will be
 							// deactivated.
 
-#ifndef CLIENT_DLL
 	CInventoryRules *m_pInventoryRules;
-#endif
 };
 #define SetMoveDone( a ) m_pfnCallWhenMoveDone = static_cast <void (CBaseToggle::*)(void)> (a)
 
