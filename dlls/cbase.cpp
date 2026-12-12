@@ -72,7 +72,7 @@ extern Vector VecBModelOrigin( entvars_t* pevBModel );
 extern DLL_GLOBAL Vector		g_vecAttackDir;
 extern DLL_GLOBAL int			g_iSkillLevel;
 
-static DLL_FUNCTIONS gFunctionTable = 
+DLL_FUNCTIONS gFunctionTable =
 {
 	GameDLLInit,				//pfnGameInit
 	DispatchSpawn,				//pfnSpawn
@@ -136,13 +136,21 @@ static DLL_FUNCTIONS gFunctionTable =
 	AllowLagCompensation,		//pfnAllowLagCompensation
 };
 
-static NEW_DLL_FUNCTIONS gNewFunctionTable =
+void DispatchCvarValue( const edict_t *, const char * )
+{
+}
+
+void DispatchCvarValue2( const edict_t *, int, const char *, const char * )
+{
+}
+
+NEW_DLL_FUNCTIONS gNewFunctionTable =
 {
 	DispatchOnFreeEntPrivateData,	//pfnOnFreeEntPrivateData
 	GameDLLUninit,				//pfnGameShutdown
 	DispatchShouldCollide,			//pfnShouldCollide
-	NULL,							//pfnCvarValue
-	NULL,							//pfnCvarValue2
+	DispatchCvarValue,
+	DispatchCvarValue2,
 };
 
 static void SetObjectCollisionBox( entvars_t *pev );
