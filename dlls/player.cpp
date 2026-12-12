@@ -3957,6 +3957,10 @@ void CBasePlayer::ImpulseCommands( )
 	int iImpulse = (int)pev->impulse;
 	switch (iImpulse)
 	{
+	case 50:
+		m_bHideAllHUD = !m_bHideAllHUD;
+		break;
+
 	case 100:
         // temporary flashlight for level designers
         if ( FlashlightIsOn() )
@@ -4356,6 +4360,9 @@ int CBasePlayer::GetHideHUD( void )
 	if ( CVAR_GET_FLOAT( "mp_suitpower" ) == 0 )
 		flags |= HIDEHUD_ARMOR;
 
+	if ( m_bHideAllHUD )
+		flags |= HIDEHUD_ALL;
+
 	if ( ( m_afPhysicsFlags & PFLAG_CAMERA ) && m_hCamera )
 		flags |= m_hCamera->GetHideHUD();
 
@@ -4406,6 +4413,7 @@ int CBasePlayer::GetMaxSpeed( void )
 
 CBasePlayer::CBasePlayer()
 {
+	m_bHideAllHUD = false;
 	m_hCamera = NULL;
 	m_bCameraMousePanelOpen = false;
 

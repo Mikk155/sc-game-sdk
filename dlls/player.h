@@ -186,6 +186,7 @@ public:
 	EHANDLE                   m_hSpawnPoint;
 	bool                      m_bDeadItemsPacked;
 	bool                      m_bRespawnMessageShown;
+	bool                      m_bHideAllHUD;
 
 	bool	m_bBarnacleMouth;
 	EHANDLE	m_hBarnacle;
