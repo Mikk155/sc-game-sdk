@@ -76,9 +76,9 @@ public:
 	float  m_flSpawnTime;
 	float  m_flLastBounceSound;
 	bool   m_bExploded;
+	bool   m_fRegisteredSound;
 	float  m_flNextFriction;
 	Vector m_vecLastBounceOrigin;
-	BOOL m_fRegisteredSound;// whether or not this grenade has issued its DANGER sound to the world sound list yet.
 };
 
 
