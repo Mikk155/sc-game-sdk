@@ -16,7 +16,7 @@
 #include <ctype.h>
 
 #define CFG_MAX_GRAVITY	32767
-#define CFG_MIN_ZMAX	4096.0
+#define CFG_MIN_ZMAX	4096
 #define CFG_MAX_ZMAX	454046.777344
 
 extern DLL_GLOBAL int g_iSkillLevel;
@@ -453,12 +453,12 @@ bool CCfgFile::ApplyCfgOnMap( void )
 		}
 		else if ( *entry == "sv_zmax" )
 		{
-			double distance = atol( value );
+			int distance = atol( value );
 
-			if ( distance <= CFG_MIN_ZMAX )
+			if ( distance < CFG_MIN_ZMAX )
 				distance = CFG_MIN_ZMAX;
-			else if ( distance >= CFG_MAX_ZMAX )
-				distance = CFG_MAX_ZMAX;
+			else if ( distance > CFG_MAX_ZMAX )
+				distance = (int) CFG_MAX_ZMAX;
 
 			CVAR_SET_FLOAT( "sv_zmax", (float) distance );
 		}
