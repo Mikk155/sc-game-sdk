@@ -714,7 +714,7 @@ void CBasePlayer::PackDeadPlayerItems( void )
 	if ( !pWeaponBox )
 		return;
 
-	pWeaponBox->m_iUnknown180 = 2;
+	pWeaponBox->m_dropType = 2;
 
 	pWeaponBox->pev->angles.x = 0;// don't let weaponbox tilt.
 	pWeaponBox->pev->angles.z = 0;
@@ -6212,7 +6212,7 @@ CBaseEntity *CBasePlayer::DropItem( CBaseEntity *item, int primaryAmmo, int seco
 			}
 		}
 
-		pickup->m_iUnknown180 = (int) dropType;
+		pickup->m_dropType = (int) dropType;
 		pickup->Dropped( this );
 	}
 

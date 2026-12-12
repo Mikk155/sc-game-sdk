@@ -884,7 +884,7 @@ bool CBasePlayerItem::CanCollect( CBaseEntity *other, COLLECT_TYPE collectType )
 
 	CBasePlayer *owner = GetPickupOwner( pev->owner );
 
-	if ( owner && m_iUnknown180 == 2 && m_flCreationTime + 30 > gpGlobals->time && owner != player )
+	if ( owner && m_dropType == 2 && m_flCreationTime + 30 > gpGlobals->time && owner != player )
 	{
 		if ( !owner->IsGibbed() )
 			return false;
@@ -1158,7 +1158,7 @@ bool CBasePlayerWeapon::AddDuplicate( CBasePlayerItem *pOriginal ) {
 	if ( !pOriginal )
 		return FALSE;
 
-	if ( ( pev->spawnflags & SF_CREATEDWEAPON ) && m_iUnknown180 != 0 && m_iUnknown180 != 3 )
+	if ( ( pev->spawnflags & SF_CREATEDWEAPON ) && m_dropType != 0 && m_dropType != 3 )
 	{
 		if ( !( iFlags() & ITEM_FLAG_EXHAUSTIBLE ) || !pOriginal->CanHaveDuplicates() )
 			return FALSE;
@@ -1311,7 +1311,7 @@ int CBasePlayerWeapon :: AddPrimaryAmmo( int iCount, char *szName, int iMaxClip,
 
 	if ( iMaxClip < 1 )
 		m_iClip = WEAPON_NOCLIP;
-	else if ( m_iClip == 0 && m_iUnknown180 != 1 && m_iUnknown180 != 2 )
+	else if ( m_iClip == 0 && m_dropType != 1 && m_dropType != 2 )
 	{
 		clipGiven = V_min( iCount, iMaxClip );
 		m_iClip = clipGiven;
@@ -1608,7 +1608,7 @@ CBaseEntity* CBasePlayerAmmo::Respawn( void ) {
 
 	UTIL_SetOrigin( pev, g_pGameRules->VecAmmoRespawnSpot( this ) );// move to wherever I'm supposed to repawn.
 
-	SetThink( &CBasePlayerAmmo::CallMaterialize );
+	SetThink( &CBasePlayerAmmo::Materialize );
 	pev->nextthink = g_pGameRules->FlAmmoRespawnTime( this );
 
 	return this; }
@@ -1753,7 +1753,7 @@ void CWeaponBox::Spawn( void )
 	CBasePhysicsObject::Spawn();
 
 	UTIL_SetSize( pev, m_vecMinHullSize, m_vecMaxHullSize );
-	SetUse( &CBasePickupObject::CallDefaultUse );
+	SetUse( &CBasePickupObject::DefaultUse );
 	SetTouch( &CBasePickupObject::DefaultTouch );
 	SetThink( &CBasePhysicsObject::FallThink );
 }
@@ -1826,7 +1826,7 @@ bool CWeaponBox::CanCollect( CBaseEntity *other, COLLECT_TYPE collectType )
 
 	CBasePlayer *owner = GetPickupOwner( pev->owner );
 
-	if ( owner && m_iUnknown180 == 2 && m_flCreationTime + 30 > gpGlobals->time
+	if ( owner && m_dropType == 2 && m_flCreationTime + 30 > gpGlobals->time
 	     && owner != player && !owner->IsGibbed() )
 		return false;
 
@@ -1888,7 +1888,7 @@ void CWeaponBox::Collect( CBaseEntity *other, COLLECT_TYPE collectType )
 	if ( !( pev->spawnflags & ( SF_NORESPAWN | SF_CREATEDWEAPON ) ) )
 	{
 		Dematerialize();
-		SetThink( &CBasePickupObject::CallMaterialize );
+		SetThink( &CBasePickupObject::Materialize );
 
 		float delay = m_RespawnDelay.GetRespawnTime( 20, false );
 
@@ -1931,7 +1931,7 @@ void CWeaponBox::Kill( void )
 
 bool CWeaponBox::CriticalRemove( void )
 {
-	SetThink( &CWeaponBox::CallKill );
+	SetThink( &CWeaponBox::Kill );
 	pev->nextthink = gpGlobals->time;
 	return true;
 }
