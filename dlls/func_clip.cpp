@@ -23,7 +23,7 @@ LINK_ENTITY_TO_CLASS( func_monsterclip, CFuncClip );
 
 float ClipAngle( const Vector &first, const Vector &second )
 {
-	float radians = (float) acos( (double) ( DotProduct( first, second ) / ( first.Length() * second.Length() ) ) );
+	float radians = acosf( DotProduct( first, second ) / ( first.Length() * second.Length() ) );
 
 	return (float) ( (double) radians * 180.0 / M_PI );
 }
