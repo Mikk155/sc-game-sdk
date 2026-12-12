@@ -1,5 +1,12 @@
 #include "extdll.h"
+#ifdef CLIENT_DLL
+#define STRING_ALERT AlertMessage
+
+void AlertMessage(ALERT_TYPE type, char *format, ...);
+#else
 #include "enginecallback.h"
+#define STRING_ALERT ALERT
+#endif
 #include "CString.h"
 #include <ctype.h>
 
@@ -277,7 +284,7 @@ CString &CString::TakeOwnership(char *text)
 	}
 	else
 	{
-		ALERT(at_error, "CString::TakeOwnership: null pointer passed; can't take ownership!\n");
+		STRING_ALERT(at_error, "CString::TakeOwnership: null pointer passed; can't take ownership!\n");
 		*this = "";
 	}
 
@@ -484,9 +491,7 @@ void CString::SetCharAt(unsigned int index, char value)
 
 int CString::Compare(const char *text) const
 {
-	int result = strcmp(m_pszString, text);
-
-	return result < 0 ? -1 : result > 0 ? 1 : 0;
+	return strcmp(m_pszString, text);
 }
 
 int CString::Compare(const CString &text) const
@@ -784,7 +789,7 @@ void CString::VFormat(const char *format, va_list arguments)
 
 	if (length >= sizeof(buffer))
 	{
-		ALERT(at_error, "Error formatting string: format used: '%s'\n", format);
+		STRING_ALERT(at_error, "Error formatting string: format used: '%s'\n", format);
 		return;
 	}
 
