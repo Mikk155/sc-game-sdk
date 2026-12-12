@@ -10,8 +10,10 @@
 
 #define SF_PATH_CONDITION_CONTROLLER_START_OFF 1
 
+#ifndef __linux__
 LINK_ENTITY_TO_CLASS( path_condition, CPathCondition );
 LINK_ENTITY_TO_CLASS( path_condition_controller, CPathConditionController );
+#endif
 
 void CPathCondition::KeyValue( KeyValueData *data )
 {
