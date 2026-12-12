@@ -18,6 +18,7 @@
 
 #include "pm_materials.h"
 #include "TypedEntityHandle.h"
+#include "CToPlayerCollisions.h"
 
 #ifndef CLIENT_DLL
 #include <unordered_map>
@@ -33,7 +34,6 @@ class CTriggerCamera;
 struct PlayerSlot;
 #else
 #include "VoteDefs.h"
-#include "CToPlayerCollisions.h"
 #endif
 
 #define PLAYER_FATAL_FALL_SPEED		1024// approx 60 feet
@@ -663,6 +663,7 @@ public:
 	void ShowMenu( int validSlots, int displayTime, bool needMore, char *text );
 	void ShowMenu( int validSlots, int displayTime, char *text, int menuId, unsigned int page );
 
+	CToPlayerCollisions m_PlayerCollisions;
 	int m_iPlayerClass;
 
 	Vector m_vecViewModelPos;
