@@ -225,26 +225,3 @@ void SoundReplacementLoadedCallback(CStringMap &map)
 	for (unsigned int i = 0; i < map.m_uiCount; i++)
 		CServer_SoundEngine::GetSoundEngine()->PrecacheSound(map[i]);
 }
-
-void CMap::LoadMapScriptConfigs( void )
-{
-	{
-		CCfgFile globalConfig( "default_map_settings.cfg" );
-
-		if ( globalConfig.m_bValid )
-			globalConfig.LoadMapScripts();
-	}
-
-	const char *mapName = STRING( gpGlobals->mapname );
-
-	if ( !mapName || !*mapName )
-		return;
-
-	char path[MAX_CONFIG_PATH];
-
-	snprintf( path, sizeof( path ), "maps/%s.cfg", mapName );
-	m_pMapConfigFile = new CCfgFile( path );
-
-	if ( m_pMapConfigFile->m_bValid )
-		m_pMapConfigFile->LoadMapScripts();
-}

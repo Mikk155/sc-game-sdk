@@ -565,12 +565,3 @@ bool CCfgFile::ApplyCfgOnSkill(void)
 
 	return true;
 }
-
-void CCfgFile::LoadMapScripts( void )
-{
-	for ( CCfgCommand *entry = m_pCommands; entry; entry = entry->m_pNext )
-	{
-		if ( *entry == "map_script" )
-			CASServerManager::GetInstance()->LoadMapScript( entry->GetArg( 0 ) );
-	}
-}
