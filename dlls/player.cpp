@@ -36,6 +36,7 @@
 #include "CAdvFuncVehicle.h"
 #include "nodes.h"
 #include "weapons.h"
+#include "uzi.h"
 #include "playerammo.h"
 #include "soundent.h"
 #include "monsters.h"
@@ -65,6 +66,7 @@
 #define MAX_MOTD_CHUNK			48
 #define MAX_MOTD_LENGTH			4096
 #define MENU_MAPBRIEFING		4
+#define TE_CUSTOM_GILDED_UZI	3
 
 // #define DUCKFIX
 
@@ -3390,8 +3392,9 @@ void CBasePlayer::Spawn( void )
 
 	m_iAdminLevel = AdminLevel( this );
 	m_iHideAdmin = atoi( g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( edict() ), "cl_hideadmin" ) );
-	m_iHideXtra = atoi( g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( edict() ), "cl_hidextra" ) );
 
+	GetPlayerExtras();
+	m_iHideXtra = atoi( g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( edict() ), "cl_hidextra" ) );
 	m_iWeaponAutoSwitch = atoi( g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( edict() ), "hud_weaponautoswitch" ) );
 
 	EMIT_SOUND( ENT(pev), CHAN_VOICE, "common/null.wav", 1, ATTN_NORM );
@@ -5478,6 +5481,14 @@ int CBasePlayer::GetPlayerExtras( bool force )
 	return CServer::GetInstance()->UpdatePlayerExtras( this, force );
 }
 
+void CBasePlayer::SendGildedUzis( void )
+{
+	MESSAGE_BEGIN( MSG_ONE, TE_CUSTOM, NULL, pev );
+		WRITE_BYTE( TE_CUSTOM_GILDED_UZI );
+		WRITE_BYTE( CanHaveXtra( XTRA_GOLDEN_UZI, this ) );
+	MESSAGE_END();
+}
+
 bool CBasePlayer::HasExtra( int type )
 {
 	int level = GetPlayerExtras();
@@ -5513,8 +5524,6 @@ reflecting all of the HUD state info.
 
 void CBasePlayer :: UpdateClientData( void )
 {
-	bool initializeExtras = m_fInitHUD != FALSE;
-
 	if ( m_fInitHUD )
 	{
 		m_fInitHUD = false;
@@ -5552,7 +5561,22 @@ void CBasePlayer :: UpdateClientData( void )
 	if ( CVAR_GET_FLOAT( "mp_suitpower" ) == 0.0f && pev->armorvalue > 0.0f )
 		pev->armorvalue = 0.0f;
 
-	CServer::GetInstance()->UpdateClientData( this, initializeExtras );
+	if ( m_iClientFrags != (int) pev->frags || m_iClientHealth != (int) pev->health || m_iClientArmor != (int) pev->armorvalue )
+	{
+		SendScoreInfo( NULL );
+
+		pev->health = (float) (int) fmaxf( pev->health, 0.0f );
+		m_iClientHealth = (int) pev->health;
+
+		MESSAGE_BEGIN( MSG_ONE, gmsgHealth, NULL, pev );
+			WRITE_LONG( m_iClientHealth );
+		MESSAGE_END();
+
+		m_iClientFrags = (int) pev->frags;
+		m_iClientArmor = (int) pev->armorvalue;
+	}
+
+	CServer::GetInstance()->UpdateClientData( this );
 
 	if ( gpGlobals->time >= m_flNextTimeEndUpdate )
 	{
@@ -5594,22 +5618,6 @@ void CBasePlayer :: UpdateClientData( void )
 		WRITE_BYTE( 0 );
 		MESSAGE_END();
 		gDisplayTitle = 0;
-	}
-
-	if ( m_iClientFrags != (int) pev->frags || m_iClientHealth != (int) pev->health || m_iClientArmor != (int) pev->armorvalue )
-	{
-		SendScoreInfo( NULL );
-
-		pev->health = (float) (int) fmaxf( pev->health, 0.0f );
-		m_iClientHealth = (int) pev->health;
-
-		// send "health" update message
-		MESSAGE_BEGIN( MSG_ONE, gmsgHealth, NULL, pev );
-			WRITE_LONG( m_iClientHealth );
-		MESSAGE_END();
-
-		m_iClientFrags = (int) pev->frags;
-		m_iClientArmor = (int) pev->armorvalue;
 	}
 
 	if ( m_iClientBattery != (int) pev->armorvalue )

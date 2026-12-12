@@ -16,7 +16,6 @@ public:
 
 	void Think();
 	void MapInit();
-	void MapEnd();
 	CVoteManager &GetVoteManager();
 	unsigned int GetPlayerCount() const;
 	unsigned int GetReservedSlots() const;
@@ -29,7 +28,8 @@ public:
 	void ClientDisconnected( CBasePlayer *player );
 	int UpdatePlayerExtras( CBasePlayer *player, bool force = false );
 	const extrasinfo_s *GetPlayerExtras( const CBasePlayer *player ) const;
-	void UpdateClientData( CBasePlayer *player, bool initializeHud = false );
+	void SendPlayerExtras( CBasePlayer *player, CBasePlayer *recipient );
+	void UpdateClientData( CBasePlayer *player );
 	bool BanPlayer( CBasePlayer *player, const char *authId, float minutes );
 
 private:

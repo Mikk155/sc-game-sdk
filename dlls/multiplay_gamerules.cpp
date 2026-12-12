@@ -907,20 +907,22 @@ void CHalfLifeMultiplay :: UpdateGameMode( CBasePlayer *pPlayer )
 
 void CHalfLifeMultiplay :: InitHUD( CBasePlayer *pl )
 {
-	UpdateGameMode( pl );
-
-	// Send a score update to enable the HUD scoreboard
 	pl->InitScoreInfo();
+	pl->SendGildedUzis();
+	pl->m_fDonorExtras = false;
+	pl->ResetView();
+	pl->m_flTimeOfLastDeath = 0;
 
-	// loop through all active players and send their score info to the new client
+	CServer *server = CServer::GetInstance();
+
 	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
-		// FIXME:  Probably don't need to cast this just to read m_iDeaths
 		CBasePlayer *plr = (CBasePlayer *)UTIL_PlayerByIndex( i );
 
 		if ( plr )
 		{
 			plr->SendScoreInfo( pl->edict() );
+			server->SendPlayerExtras( plr, pl );
 
 			MESSAGE_BEGIN( MSG_ONE, gmsgSpectator, NULL, pl->edict() );
 				WRITE_BYTE( i );
@@ -931,7 +933,7 @@ void CHalfLifeMultiplay :: InitHUD( CBasePlayer *pl )
 
 	memset( pl->m_flNextWeaponPickup, 0, sizeof( pl->m_flNextWeaponPickup ) );
 
-	CVoteManager &votes = CServer::GetInstance()->GetVoteManager();
+	CVoteManager &votes = server->GetVoteManager();
 
 	SendMapInfo( pl, votes.GetMapInVoteList( 0 ) ? "votemaplist"
 	                                          : CVAR_GET_STRING( "mapcyclefile" ) );
