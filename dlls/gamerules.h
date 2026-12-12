@@ -389,7 +389,6 @@ protected:
 	float m_flIntermissionEndTime;
 	float m_flNextBodyqueHideTime;
 	BOOL m_iEndIntermissionButtonHit;
-	void SendMOTDToClient( edict_t *client );
 
 	float m_flEmptyServerTime;
 };

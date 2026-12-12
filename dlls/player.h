@@ -653,6 +653,7 @@ public:
 
 	void ResetHUD( void );
 	void InitHUD( bool reset, bool initGameRules );
+	void SendMOTD( void );
 	void SetVModelPos( const Vector &position );
 	void ResetVModelPos( void );
 	void SendVModelPos( int mode, const Vector &position );

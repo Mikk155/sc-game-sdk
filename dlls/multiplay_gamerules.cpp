@@ -65,7 +65,6 @@ extern DLL_GLOBAL CGameRules	*g_pGameRules;
 extern DLL_GLOBAL BOOL	g_fGameOver;
 extern int gmsgDeathMsg;	// client dll messages
 extern int gmsgScoreInfo;
-extern int gmsgMOTD;
 extern int gmsgServerName;
 
 extern int g_teamplay;
@@ -961,8 +960,6 @@ void CHalfLifeMultiplay :: InitHUD( CBasePlayer *pl )
 	SendMapInfo( pl, votes.GetMapInVoteList( 0 ) ? "votemaplist"
 	                                          : CVAR_GET_STRING( "mapcyclefile" ) );
 
-	SendMOTDToClient( pl->edict() );
-
 	MESSAGE_BEGIN( MSG_ONE, gmsgTimeEnd, NULL, pl->edict() );
 		WRITE_LONG( (int) ( CVAR_GET_FLOAT( "mp_timelimit" ) * 60.0f - gpGlobals->time ) );
 	MESSAGE_END();
@@ -973,6 +970,10 @@ void CHalfLifeMultiplay :: InitHUD( CBasePlayer *pl )
 
 	MESSAGE_BEGIN( MSG_ONE, gmsgServerBuild, NULL, pl->edict() );
 		WRITE_STRING( SVEN_BUILD_STRING );
+	MESSAGE_END();
+
+	MESSAGE_BEGIN( MSG_ONE, gmsgServerName, NULL, pl->edict() );
+		WRITE_STRING( CVAR_GET_STRING( "hostname" ) );
 	MESSAGE_END();
 
 	MESSAGE_BEGIN( MSG_ONE, gmsgNextMap, NULL, pl->edict() );
@@ -2233,52 +2234,3 @@ void CHalfLifeMultiplay :: ChangeLevel( void )
 		SERVER_COMMAND( szCommands );
 	}
 }
-
-#define MAX_MOTD_CHUNK	  60
-#define MAX_MOTD_LENGTH   1536 // (MAX_MOTD_CHUNK * 4)
-
-void CHalfLifeMultiplay :: SendMOTDToClient( edict_t *client )
-{
-	// read from the MOTD.txt file
-	int length, char_count = 0;
-	char *pFileList;
-	char *aFileList = pFileList = (char*)LOAD_FILE_FOR_ME( (char *)CVAR_GET_STRING( "motdfile" ), &length );
-
-	// send the server name
-	MESSAGE_BEGIN( MSG_ONE, gmsgServerName, NULL, client );
-		WRITE_STRING( CVAR_GET_STRING("hostname") );
-	MESSAGE_END();
-
-	// Send the message of the day
-	// read it chunk-by-chunk,  and send it in parts
-
-	while ( pFileList && *pFileList && char_count < MAX_MOTD_LENGTH )
-	{
-		char chunk[MAX_MOTD_CHUNK+1];
-		
-		if ( strlen( pFileList ) < MAX_MOTD_CHUNK )
-		{
-			strcpy( chunk, pFileList );
-		}
-		else
-		{
-			strncpy( chunk, pFileList, MAX_MOTD_CHUNK );
-			chunk[MAX_MOTD_CHUNK] = 0;		// strncpy doesn't always append the null terminator
-		}
-
-		char_count += strlen( chunk );
-		if ( char_count < MAX_MOTD_LENGTH )
-			pFileList = aFileList + char_count; 
-		else
-			*pFileList = 0;
-
-		MESSAGE_BEGIN( MSG_ONE, gmsgMOTD, NULL, client );
-			WRITE_BYTE( *pFileList ? FALSE : TRUE );	// FALSE means there is still more message to come
-			WRITE_STRING( chunk );
-		MESSAGE_END();
-	}
-
-	FREE_FILE( aFileList );
-}
-	
-

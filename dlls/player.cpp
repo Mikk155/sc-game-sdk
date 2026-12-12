@@ -62,6 +62,9 @@
 #include "env_fog.h"
 
 #define TIME_END_UPDATE_DELAY	60.0f
+#define MAX_MOTD_CHUNK			48
+#define MAX_MOTD_LENGTH			4096
+#define MENU_MAPBRIEFING		4
 
 // #define DUCKFIX
 
@@ -5098,6 +5101,33 @@ void CBasePlayer::InitHUD( bool reset, bool initGameRules )
 	m_flHUDInitTime = gpGlobals->time;
 }
 
+void CBasePlayer::SendMOTD( void )
+{
+	int length = 0;
+	char *text = (char *)LOAD_FILE_FOR_ME( (char *)CVAR_GET_STRING( "motdfile" ), &length );
+
+	if ( length > 0 )
+	{
+		int offset = 0;
+
+		while ( text && offset < MAX_MOTD_LENGTH && text[offset] )
+		{
+			char chunk[MAX_MOTD_CHUNK];
+			UTIL_CopyString( chunk, text + offset, sizeof( chunk ) );
+			offset += strlen( chunk );
+
+			MESSAGE_BEGIN( MSG_ONE, gmsgMOTD, NULL, pev );
+				WRITE_BYTE( offset >= MAX_MOTD_LENGTH || !text[offset] );
+				WRITE_STRING( chunk );
+			MESSAGE_END();
+		}
+
+		OpenVGUIMenu( MENU_MAPBRIEFING );
+	}
+
+	FREE_FILE( text );
+}
+
 void CBasePlayer::OpenVGUIMenu( int iMenu )
 {
 	MESSAGE_BEGIN( MSG_ONE, gmsgVGUIMenu, NULL, pev );
@@ -5487,6 +5517,7 @@ void CBasePlayer :: UpdateClientData( void )
 		if ( !m_fGameHUDInitialized )
 		{
 			InitHUD( false, true );
+			SendMOTD();
 			m_fGameHUDInitialized = true;
 
 			if ( g_pGameRules->IsMultiplayer() )
