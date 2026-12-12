@@ -14,7 +14,7 @@ struct PathConditionGroup_t
 	PathConditionGroup_t *m_pNext;
 };
 
-class CPathCondition : public CBaseEntity
+class CPathCondition : public CPointEntity
 {
 public:
 	void Spawn( void ) { }
@@ -33,7 +33,7 @@ public:
 	PathConditionPair_t *m_pConditions;
 };
 
-class CPathConditionController : public CBaseEntity
+class CPathConditionController : public CPointEntity
 {
 public:
 	void Spawn( void );
