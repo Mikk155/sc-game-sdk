@@ -53,7 +53,7 @@ bool CPathCondition::IsValid( CBaseMonster *monster )
 		m_pConditions->m_pStartFunction->Call( &start, 0, this, monster );
 	}
 
-	return m_fEnabled;
+	return true;
 }
 
 CPathWaypoint *CPathCondition::GetStartingPoint( void )
