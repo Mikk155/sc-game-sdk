@@ -57,6 +57,7 @@
 #include "osprey.h"
 #include "gamerules.h"
 #include "game.h"
+#include "skill.h"
 #include "customentity.h"
 #include "weapons.h"
 #include "weaponinfo.h"
@@ -70,7 +71,6 @@
 
 extern DLL_GLOBAL ULONG		g_ulModelIndexPlayer;
 extern DLL_GLOBAL BOOL		g_fGameOver;
-extern DLL_GLOBAL int		g_iSkillLevel;
 extern DLL_GLOBAL ULONG		g_ulFrameCount;
 
 extern int giPrecacheGrunt;
@@ -801,6 +801,8 @@ void StartFrame( void )
 	if ( g_fGameOver )
 		return;
 
+	CNetworkProfiler::GetInstance()->Think();
+
 	CASServerManager *scripts = CASServerManager::GetInstance();
 
 	if ( !g_bMapStartCalled && gpGlobals->time >= 1.1f )
@@ -812,7 +814,8 @@ void StartFrame( void )
 	if ( scripts->IsScriptLifecycleEntered() )
 		scripts->Think();
 
-	gpGlobals->teamplay = teamplay.value;
+	gpGlobals->teamplay = CVAR_GET_FLOAT( "teamplay" );
+	g_iSkillLevel = SKILL_MEDIUM;
 	g_ulFrameCount++;
 }
 
