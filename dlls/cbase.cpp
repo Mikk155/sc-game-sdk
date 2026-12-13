@@ -278,27 +278,6 @@ const char *CBaseEntity::SOUNDREPLACEMENT_Find( const char *sample )
 	return replacement ? replacement : sample;
 }
 
-void CBaseEntity::AddEntityFlag( int mask )
-{
-	m_uiEntityFlags |= (unsigned int) mask;
-}
-
-void CBaseEntity::RemoveEntityFlag( int mask )
-{
-	// Deliberately multiplies rather than masks
-	m_uiEntityFlags *= (unsigned int) ~mask;
-}
-
-bool CBaseEntity::HasEntityFlag( int mask ) const
-{
-	return ( m_uiEntityFlags & (unsigned int) mask ) != 0;
-}
-
-void CBaseEntity::ClearEntityFlags( void )
-{
-	m_uiEntityFlags = 0;
-}
-
 void *CBaseEntity::GetPlayerKeyValue( CBasePlayer *pPlayer, const char *szKeyName, entvartype_s &type )
 {
 	if ( FStrEq( szKeyName, "authid" ) )

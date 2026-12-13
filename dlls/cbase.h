@@ -232,10 +232,11 @@ public:
 	bool SetupModel( void );
 #ifndef CLIENT_DLL
 	const char *SOUNDREPLACEMENT_Find( const char *sample );
-	void AddEntityFlag( int mask );
-	void RemoveEntityFlag( int mask );
-	bool HasEntityFlag( int mask ) const;
-	void ClearEntityFlags( void );
+	void AddEntityFlag( int mask ) { m_uiEntityFlags |= (unsigned int) mask; }
+	// Deliberately multiplies rather than masks
+	void RemoveEntityFlag( int mask ) { m_uiEntityFlags *= (unsigned int) ~mask; }
+	bool HasEntityFlag( int mask ) const { return ( m_uiEntityFlags & (unsigned int) mask ) != 0; }
+	void ClearEntityFlags( void ) { m_uiEntityFlags = 0; }
 	CScriptDictionary *GetUserData( void );
 	CScriptDictValue &GetUserData( const CString &key );
 	void ClearUserData( void );
