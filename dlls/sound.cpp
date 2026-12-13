@@ -1728,12 +1728,6 @@ int SENTENCEG_Lookup(const char *sample, char *sentencenum)
 	return -1;
 }
 
-void EMIT_SOUND_DYN(edict_t *entity, int channel, const char *sample, float volume, float attenuation,
-						   int flags, int pitch)
-{
-	EMIT_SOUND_DYN(entity, channel, sample, volume, attenuation, flags, pitch, 0, false, g_vecZero );
-}
-
 void EMIT_SOUND_DYN( edict_t *entity, int channel, const char *sample, float volume, float attenuation,
                      int flags, int pitch, int targetPlayer, bool useOrigin, const Vector &origin )
 {
