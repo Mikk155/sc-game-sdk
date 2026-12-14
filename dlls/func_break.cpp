@@ -1071,7 +1071,7 @@ void CBreakable::Die( void )
 		edict_t *owner = source->pContainingEntity;
 		Vector center = Center();
 
-		CreateBreakableExplosion( center, source->angles, owner, magnitude );
+		ExplosionCreate( center, source->angles, owner, magnitude, true );
 	}
 }
 
